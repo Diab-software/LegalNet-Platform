@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>محفظتي المستقلة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">محفظتي <span>WALLET</span></div>
+    <div id="status" class="status">غير متصلة</div>
+  </header>
+
+  <main class="container">
+    <section id="welcome" class="panel">
+      <h1>محفظتك الرقمية المستقلة</h1>
+      <p>محفظة غير احتجازية، تتيح لك التحكم بمفاتيحك وأصولك بنفسك.</p>
+
+      <div class="actions">
+        <button id="showCreate" class="primary">إنشاء محفظة جديدة</button>
+        <button id="showUnlock" class="secondary">فتح محفظة موجودة</button>
+      </div>
+    </section>
+
+    <section id="createPanel" class="panel hidden">
+      <h2>إنشاء محفظة جديدة</h2>
+      <label for="newPassword">كلمة مرور التشفير</label>
+      <input id="newPassword" type="password" autocomplete="new-password"
+        placeholder="أدخل كلمة مرور قوية">
+
+      <label for="confirmPassword">تأكيد كلمة المرور</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password"
+        placeholder="أعد كتابة كلمة المرور">
+
+      <label for="walletName">اسم المحفظة</label>
+      <input id="walletName" type="text" maxlength="40"
+        placeholder="مثلاً: محفظتي الشخصية">
+
+      <label for="accountCount">عدد الحسابات</label>
+      <input id="accountCount" type="number" min="1" max="100"
+        value="1" inputmode="numeric">
+
+      <button id="createWallet" class="primary full">إنشاء المحفظة</button>
+      <button class="back secondary">رجوع</button>
+    </section>
+
+    <section id="recoveryPanel" class="panel hidden">
+      <h2>عبارة الاسترداد</h2>
+      <div class="danger">
+        هذه العبارة هي مفتاح استعادة محفظتك. لا تشاركها مع أي شخص،
+        ولا ترسلها عبر الإنترنت أو تحتفظ بصورة منها.
+      </div>
+
+      <div id="recoveryPhrase" class="phrase" dir="ltr"></div>
+
+      <label class="check">
+        <input type="checkbox" id="writtenDown">
+        كتبت عبارة الاسترداد وحفظتها في مكان آمن.
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="understandPhrase">
+        أفهم أن فقدان العبارة قد يعني فقدان الوصول إلى المحفظة.
+      </label>
+
+      <button id="confirmRecovery" class="primary full" disabled>
+        أكملت حفظ العبارة
+      </button>
+    </section>
+
+    <section id="unlockPanel" class="panel hidden">
+      <h2>فتح المحفظة</h2>
+      <label for="savedWalletSelect">اختر المحفظة</label>
+      <select id="savedWalletSelect"></select>
+
+      <label for="walletNameInput">اسم المحفظة</label>
+      <input id="walletNameInput" type="text" maxlength="40"
+        placeholder="أدخل اسماً للمحفظة">
+      <button id="renameWallet" class="secondary full">
+        حفظ اسم المحفظة
+      </button>
+
+      <label for="unlockPassword">كلمة المرور</label>
+      <input id="unlockPassword" type="password"
+        autocomplete="current-password" placeholder="كلمة مرور المحفظة">
+      <button id="unlockWallet" class="primary full">فتح</button>
+      <button class="back secondary">رجوع</button>
+    </section>
+
+    <section id="dashboard" class="panel hidden">
+      <div class="dashboard-heading">
+        <div>
+          <h2>محفظتك</h2>
+          <p>حساباتك المشتقة محلياً</p>
+        </div>
+        <button id="lockWallet" class="danger-button">قفل المحفظة</button>
+      </div>
+
+      <div class="account-selector">
+        <label for="accountSelect">الحساب الحالي</label>
+        <select id="accountSelect"></select>
+      </div>
+
+      <div class="account-actions">
+        <button id="openExtendWallet" type="button" class="secondary-button">
+          ＋ إضافة حساب
+        </button>
+        <button id="exportBackup" type="button" class="secondary-button">
+          تصدير نسخة احتياطية
+        </button>
+        <button id="importBackup" type="button" class="secondary-button">
+          استيراد نسخة احتياطية
+        </button>
+        <input id="backupFile" type="file" accept=".json,application/json"
+          hidden>
+      </div>
+
+      <dialog id="extendWalletDialog" class="wallet-dialog">
+        <div class="dialog-heading">
+          <h3>إضافة حسابات للمحفظة</h3>
+          <button id="closeExtendWallet" type="button" class="dialog-close"
+            aria-label="إغلاق">×</button>
+        </div>
+
+        <label for="extendAccountCount">العدد الإجمالي الجديد للحسابات</label>
+        <input id="extendAccountCount" type="number" min="2" max="100"
+          value="2" inputmode="numeric">
+
+        <label for="extendPassword">كلمة مرور المحفظة</label>
+        <input id="extendPassword" type="password"
+          autocomplete="current-password"
+          placeholder="أدخل كلمة مرور المحفظة">
+
+        <button id="extendWallet" type="button" class="primary full">
+          إضافة الحسابات
+        </button>
+
+        <p id="extendMessage" role="status" aria-live="polite"></p>
+        <small>ستبقى الحسابات والعناوين الحالية كما هي.</small>
+      </dialog>
+
+      <section class="network-card" id="legalnetLinkPanel">
+  <h3>ربط المحفظة بحساب LegalNet</h3>
+
+  <p>
+    إثبات ملكية عنوانك وربطه بحسابك دون نقل الأموال
+    أو منح المنصة صلاحية التحكم بالمحفظة.
+  </p>
+
+  <label for="walletLinkNetwork">شبكة العنوان</label>
+  <select id="walletLinkNetwork">
+    <option value="BSC">BNB Smart Chain</option>
+    <option value="TRON">TRON</option>
+  </select>
+
+  <p>عنوان الحساب المحدد:</p>
+  <code id="walletLinkAddress" dir="ltr">—</code>
+
+  <label for="walletLinkPassword">كلمة مرور المحفظة للتوقيع</label>
+  <input
+    id="walletLinkPassword"
+    type="password"
+    autocomplete="current-password"
+    placeholder="أدخل كلمة مرور المحفظة عند طلب الربط"
+  >
+
+  <button
+    id="linkLegalNetWallet"
+    type="button"
+    class="primary full"
+    disabled
+  >
+    ربط العنوان بحساب LegalNet
+  </button>
+
+  <p id="walletLinkMessage" role="status" aria-live="polite"></p>
+
+  <small>
+    التوقيع يتم محلياً. لا تُرسل كلمة المرور أو العبارة الاستردادية
+    أو المفتاح الخاص إلى LegalNet.
+  </small>
+</section>
+
+<section class="transfer-panel" id="transferPanel">
+        <h3>إرسال العملات الرقمية</h3>
+
+        <label for="transferNetwork">الشبكة</label>
+        <select id="transferNetwork">
+          <option value="BSC">BNB Smart Chain</option>
+          <option value="TRON">TRON</option>
+        </select>
+
+        <label for="transferAsset">العملة</label>
+        <select id="transferAsset">
+          <option value="BNB">BNB</option>
+          <option value="BSC_USD">BSC-USD (BEP20)</option>
+        </select>
+
+        <label for="transferRecipient">عنوان المستلم</label>
+        <input id="transferRecipient" type="text"
+          dir="ltr" autocomplete="off" spellcheck="false"
+          placeholder="أدخل عنوان المستلم">
+
+        <label for="transferAmount">المبلغ</label>
+        <input id="transferAmount" type="text" inputmode="decimal"
+          dir="ltr" autocomplete="off" placeholder="0.00">
+
+        <button id="prepareTransfer" type="button" class="primary full">
+          مراجعة التحويل والرسوم
+        </button>
+
+        <div id="transferDetails" class="transfer-details" hidden></div>
+
+        <label for="transferPassword">كلمة مرور المحفظة</label>
+        <input id="transferPassword" type="password"
+          autocomplete="current-password"
+          placeholder="تُستخدم للتوقيع المحلي فقط" disabled>
+
+        <button id="signTransfer" type="button"
+          class="primary full" disabled>
+          توقيع التحويل محلياً
+        </button>
+
+        <p class="transfer-warning">
+          لن يُرسل أي تحويل قبل مراجعة التفاصيل والتأكيد النهائي.
+          المفتاح الخاص لا يُرسل إلى الخادم.
+        </p>
+
+        <button id="broadcastTransfer" type="button"
+          class="primary full" disabled>
+          تأكيد نهائي وبث المعاملة
+        </button>
+
+        <p id="transferMessage" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="network-card" id="balancesPanel">
+        <h3>أرصدة الحساب</h3>
+
+        <div class="balance-row">
+          <span>BNB</span>
+          <strong id="bnbBalance" dir="ltr">—</strong>
+        </div>
+        <div class="balance-row">
+          <span>Binance-Peg BSC-USD</span>
+          <strong id="bscUsdBalance" dir="ltr">—</strong>
+        </div>
+        <div class="balance-row">
+          <span>TRX</span>
+          <strong id="trxBalance" dir="ltr">—</strong>
+        </div>
+        <div class="balance-row">
+          <span>USDT TRC20</span>
+          <strong id="usdtTrcBalance" dir="ltr">—</strong>
+        </div>
+
+        <button id="refreshBalances" class="primary full">
+          تحديث الأرصدة
+        </button>
+        <p id="balanceMessage" role="status" aria-live="polite"></p>
+        <small id="balanceUpdatedAt">لم يتم التحديث بعد</small>
+      </section>
+
+      <div class="notice">
+        عرض الأرصدة للقراءة فقط. لا يوجد إرسال أو توقيع معاملات.
+        تُرسل العناوين العامة إلى مزودي الشبكات عند طلب التحديث.
+      </div>
+
+
+      <div class="network-card">
+        <h3>BNB Smart Chain</h3>
+        <span class="network-label">BEP20</span>
+        <code id="bscAddress" dir="ltr"></code>
+        <button class="copy" data-copy="bscAddress">نسخ العنوان</button>
+      </div>
+
+      <div class="network-card">
+        <h3>TRON</h3>
+        <span class="network-label">TRC20</span>
+        <code id="tronAddress" dir="ltr"></code>
+        <button class="copy" data-copy="tronAddress">نسخ العنوان</button>
+      </div>
+
+    </section>
+
+    <div id="message" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer>
+    محفظة مستقلة — نسخة تطوير واختبار
+  </footer>
+
+  <script src="app.js?v=20261221-1"></script>
+</body>
+</html>

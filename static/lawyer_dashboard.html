@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚖️ LegalNet - لوحة المحامي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body {
+      background: linear-gradient(145deg, #0a1628 0%, #1a2f3f 100%);
+      min-height: 100vh;
+      padding: 24px;
+      position: relative;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 70% 30%, rgba(245,194,123,0.04) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .dashboard-wrapper { max-width: 1280px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* ===== الهيدر ===== */
+    .header {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 28px;
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      margin-bottom: 32px;
+    }
+    .header .logo h1 {
+      color: #f5c27b;
+      font-size: 28px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header .logo p {
+      color: #8aa0b5;
+      font-size: 14px;
+      font-weight: 400;
+    }
+    .header .user-area {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .header .user-area .greeting {
+      color: #c8dae8;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .header .user-area .greeting span { color: #f5c27b; font-weight: 800; }
+    .header .user-area .role-badge {
+      background: linear-gradient(135deg, #f5c27b, #e6a85c);
+      color: #0a1628;
+      padding: 4px 16px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .btn-logout {
+      background: rgba(255,71,87,0.1);
+      color: #ff4757;
+      border: 1px solid rgba(255,71,87,0.12);
+      padding: 8px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-logout:hover {
+      background: rgba(255,71,87,0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255,71,87,0.15);
+    }
+
+    /* ===== الإحصائيات الصغرى ===== */
+    .stats-mini {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-mini-item {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 16px 20px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.04);
+      transition: 0.3s;
+    }
+    .stat-mini-item:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.08); }
+    .stat-mini-item h4 { color: #f5c27b; font-size: 28px; font-weight: 800; }
+    .stat-mini-item p { color: #8aa0b5; font-size: 14px; font-weight: 500; }
+
+    /* ===== التبويبات ===== */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 20px;
+      padding: 6px;
+      margin-bottom: 32px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .tabs button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: #8aa0b5;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .tabs button:hover { background: rgba(255,255,255,0.04); color: #c8dae8; }
+    .tabs button.active {
+      background: #f5c27b;
+      color: #0a1628;
+      box-shadow: 0 6px 24px rgba(245,194,123,0.25);
+      font-weight: 700;
+    }
+    .tabs button .icon { font-size: 18px; }
+
+    /* ===== المحتوى ===== */
+    .tab-content { display: none; animation: fadeSlideUp 0.4s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== البطاقات ===== */
+    .card {
+      background: rgba(255,255,255,0.02);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 24px 28px;
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      color: #f5c27b;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ===== النماذج ===== */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      color: #c8dae8;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      outline: none;
+      transition: 0.3s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+      border-color: #f5c27b;
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 0 0 4px rgba(245,194,123,0.06);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ===== الأزرار ===== */
+    .btn-primary {
+      background: linear-gradient(135deg, #f5c27b, #e6a85c);
+      color: #0a1628;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(245,194,123,0.3); }
+    .btn-sm {
+      padding: 4px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      margin: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-sm:hover { transform: scale(1.04); }
+    .btn-accept { background: #2ed573; color: #fff; }
+    .btn-reject { background: #ff4757; color: #fff; }
+    .btn-info { background: #3498db; color: #fff; }
+
+    /* ===== قوائم ===== */
+    .list-item {
+      background: rgba(255,255,255,0.02);
+      padding: 14px 18px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.04);
+      transition: 0.2s;
+    }
+    .list-item:hover { background: rgba(255,255,255,0.04); }
+    .list-item .name { color: #fff; font-weight: 700; }
+    .list-item .info { color: #8aa0b5; font-size: 14px; }
+    .list-item .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    /* ===== الشارات ===== */
+    .badge {
+      padding: 4px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-pending { background: rgba(255,165,2,0.15); color: #ffa502; }
+    .badge-active { background: rgba(46,213,115,0.15); color: #2ed573; }
+    .badge-completed { background: rgba(52,152,219,0.15); color: #3498db; }
+    .badge-rejected { background: rgba(255,71,87,0.15); color: #ff4757; }
+    .badge-accepted { background: rgba(46,213,115,0.15); color: #2ed573; }
+
+    /* ===== الملف الشخصي ===== */
+    .profile-pic {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #f5c27b;
+      background: #1a2f3f;
+    }
+    .profile-upload-area {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 20px;
+    }
+    .profile-upload-area .info { color: #8aa0b5; font-size: 14px; }
+
+    /* ===== غرفة المكتب ===== */
+    .room-card {
+      background: rgba(255,255,255,0.02);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border: 1px solid rgba(255,255,255,0.05);
+      margin-bottom: 16px;
+    }
+    .room-card .room-name { color: #fff; font-weight: 700; font-size: 18px; }
+    .room-card .room-url { color: #8aa0b5; font-size: 13px; word-break: break-all; }
+
+    /* ===== استجابة ===== */
+    @media (max-width: 768px) {
+      body { padding: 16px; }
+      .header { flex-direction: column; align-items: stretch; text-align: center; }
+      .header .user-area { justify-content: center; }
+      .tabs button { flex: 1 1 45%; font-size: 13px; padding: 10px 12px; }
+      .form-row { grid-template-columns: 1fr; }
+      .profile-upload-area { flex-direction: column; text-align: center; }
+    }
+    @media (max-width: 480px) {
+      .tabs button { flex: 1 1 100%; }
+      .stats-mini { grid-template-columns: 1fr; }
+    }
+
+    /* ===== سكرول ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #f5c27b; border-radius: 10px; }
+
+    /* ===== رسائل ===== */
+    .message { padding: 12px; border-radius: 12px; margin-top: 12px; font-weight: 600; display: none; }
+    .message.success { display: block; background: rgba(46,213,115,0.1); color: #2ed573; border: 1px solid rgba(46,213,115,0.12); }
+    .message.error { display: block; background: rgba(255,71,87,0.1); color: #ff4757; border: 1px solid rgba(255,71,87,0.12); }
+  </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <!-- ===== الهيدر ===== -->
+  <header class="header">
+    <div class="logo">
+      <h1><i class="fas fa-gavel" style="color:#f5c27b;"></i> LegalNet</h1>
+      <p>لوحة تحكم المحامي</p>
+    </div>
+    <div class="user-area">
+      <span class="greeting">مرحباً، <span id="lawyerName">المحامي</span></span>
+      <span class="role-badge"><i class="fas fa-user-tie"></i> محامي</span>
+      <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
+    </div>
+  </header>
+
+  <!-- ===== الإحصائيات ===== -->
+  <div class="stats-mini" id="statsMini">
+    <div class="stat-mini-item"><h4 id="statTotal">0</h4><p>إجمالي الطلبات</p></div>
+    <div class="stat-mini-item"><h4 id="statPending">0</h4><p>معلقة</p></div>
+    <div class="stat-mini-item"><h4 id="statTrainees">0</h4><p>المتدربون</p></div>
+  </div>
+
+  <!-- ===== التبويبات ===== -->
+  <nav class="tabs" id="lawyerTabs">
+    <button class="active" data-tab="tabRequests"><span class="icon">📩</span> الطلبات</button>
+    <button data-tab="tabTrainees"><span class="icon">📚</span> المتدربون</button>
+    <button data-tab="tabTrainingTasks"><span class="icon">📝</span> المهام التدريبية</button>
+    <button data-tab="tabProfile"><span class="icon">👤</span> ملفي</button>
+    <button data-tab="tabRoom"><span class="icon">🏢</span> المكتب</button>
+    <button data-tab="tabCalendar"><span class="icon">📅</span> التقويم</button>
+    <button data-tab="tabPayments"><span class="icon">💳</span> المدفوعات</button>
+    <button data-tab="tabWallet"><span class="icon">🪙</span> محفظتي</button>
+
+<button data-tab="tabAccountSettings"><span class="icon">⚙️</span> إعدادات الحساب</button>
+</nav>
+
+  <div id="tabAccountSettings" class="tab-content">
+    <div class="card">
+      <div class="card-title">⚙️ إعدادات الحساب</div>
+      <h3 style="color:#f5c27b;">طلب إغلاق الحساب ومحو بيانات الهوية</h3>
+      <p style="color:#8aa0b5;line-height:1.9;">
+        يمكنك طلب إغلاق حسابك. عند إرسال الطلب سيتم تعطيل دخولك مباشرة،
+        ثم تراجعه الإدارة. قد تحتفظ المنصة بالسجلات القانونية والمالية
+        التي يلزم الاحتفاظ بها.
+      </p>
+
+      <div class="form-group">
+        <label>كلمة المرور الحالية</label>
+        <input type="password" id="deletionPassword"
+          autocomplete="current-password" required
+          placeholder="أدخل كلمة المرور للتحقق">
+      </div>
+
+      <div class="form-group">
+        <label>سبب طلب الإغلاق (اختياري)</label>
+        <textarea id="deletionReason" rows="4" maxlength="2000"
+          placeholder="يمكنك توضيح سبب طلبك"></textarea>
+      </div>
+
+      <button class="btn-primary" type="button"
+        id="submitDeletionRequest" onclick="submitAccountDeletionRequest()"
+        style="background:#9b3434;">
+        طلب إغلاق الحساب
+      </button>
+      <div id="deletionRequestMessage" class="message"></div>
+    </div>
+  </div>
+
+
+  <!-- ===== تبويب الطلبات ===== -->
+  <div id="tabRequests" class="tab-content active">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-inbox" style="color:#f5c27b;"></i> طلبات الاستشارات الواردة</div>
+      <div id="requestsList"><p style="color:#8aa0b5;">لا توجد طلبات</p></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب المتدربون ===== -->
+  <div id="tabTrainees" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-users" style="color:#f5c27b;"></i> المتدربون تحت إشرافي</div>
+      <div id="traineesList"><p style="color:#8aa0b5;">لا يوجد متدربون</p></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب المهام التدريبية ===== -->
+  <div id="tabTrainingTasks" class="tab-content">
+    <div class="card">
+      <div class="card-title">📝 إنشاء مهمة تدريبية</div>
+      <form id="trainingTaskForm" onsubmit="createTrainingTask(event)">
+        <div class="form-group">
+          <label>عنوان المهمة</label>
+          <input type="text" name="title" maxlength="200" required>
+        </div>
+        <div class="form-group">
+          <label>وصف المهمة والتعليمات</label>
+          <textarea name="description" rows="5" maxlength="20000" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>موعد التسليم (اختياري)</label>
+          <input type="datetime-local" name="due_at">
+        </div>
+        <div class="form-group">
+          <label>اختر المتدربين النشطين</label>
+          <select id="trainingTraineesSelect" name="trainee_ids" multiple required size="5"></select>
+          <small style="color:#8aa0b5;">يمكن اختيار أكثر من متدرب بالضغط المطوّل أو باستخدام Ctrl على الكمبيوتر.</small>
+        </div>
+        <button class="btn-primary" type="submit">إنشاء المهمة وتكليف المتدربين</button>
+      </form>
+      <div id="trainingTaskCreateMsg" class="message"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 المهام والتسليمات</div>
+      <button class="btn-primary" type="button" onclick="loadLawyerTrainingTasks()" style="margin-bottom:15px;">تحديث المهام</button>
+      <div id="lawyerTrainingTasksList">
+        <p style="color:#8aa0b5;">جاري تحميل المهام...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب الملف الشخصي ===== -->
+  <div id="tabProfile" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-user-edit" style="color:#f5c27b;"></i> المكتب الإلكتروني</div>
+
+      <div class="profile-upload-area">
+        <img id="profilePreview" class="profile-pic" src="" alt="الصورة الشخصية">
+        <div>
+          <button class="btn-primary" onclick="document.getElementById('profileImageInput').click()" style="padding:8px 20px; font-size:14px;">
+            <i class="fas fa-camera"></i> رفع صورة
+          </button>
+          <input type="file" id="profileImageInput" accept="image/*" style="display:none;" onchange="uploadImage(event)">
+          <p class="info">يُفضل صورة مربعة بحجم 500x500 بكسل</p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group"><label>النص التعريفي (Bio)</label><textarea id="editBio" rows="2"></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>المدينة</label><input type="text" id="editCity"></div>
+        <div class="form-group"><label>الدولة</label><input type="text" id="editCountry"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>سنوات الخبرة</label><input type="number" id="editExp"></div>
+        <div class="form-group"><label>التخصصات</label><input type="text" id="editSpec" placeholder="جنائي، مدني"></div>
+      </div>
+      <div class="form-group"><label>أوقات العمل</label><input type="text" id="editHours" placeholder="9 صباحاً - 5 مساءً"></div>
+
+      <button class="btn-primary" onclick="updateProfile()"><i class="fas fa-save"></i> حفظ التغييرات</button>
+      <div id="profileMsg" class="message"></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب غرفة المكتب ===== -->
+  <div id="tabRoom" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-video" style="color:#f5c27b;"></i> غرفة المكتب الافتراضية</div>
+      <div id="roomInfo">
+        <p style="color:#8aa0b5;">⏳ جاري تحميل معلومات الغرفة...</p>
+      </div>
+
+      <hr style="margin:20px 0; border-color:rgba(255,255,255,0.04);">
+      <div class="card-title" style="font-size:16px;"><i class="fas fa-user-plus" style="color:#f5c27b;"></i> دعوة مستخدم جديد</div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <input type="email" id="inviteEmail" placeholder="البريد الإلكتروني للمدعو" style="flex:1; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.03); color:#fff;">
+        <select id="inviteRole" style="padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.03); color:#fff;">
+          <option value="client">موكل</option>
+          <option value="lawyer">محامي</option>
+          <option value="trainee">متدرب</option>
+        </select>
+        <button class="btn-primary" onclick="inviteToRoom()" style="width:auto;"><i class="fas fa-paper-plane"></i> دعوة</button>
+      </div>
+      <div id="inviteMsg" class="message"></div>
+    </div>
+  </div>
+
+
+  <!-- ===== تبويب المدفوعات ===== -->
+  <div id="tabPayments" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-credit-card" style="color:#f5c27b;"></i> الفواتير والمدفوعات</div>
+      <div id="paymentsList"><p style="color:#8aa0b5;">جاري التحميل...</p></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب التقويم ===== -->
+  <div id="tabCalendar" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-calendar-alt" style="color:#f5c27b;"></i> التقويم الشخصي</div>
+      <div id="calendarContainer"><p style="color:#8aa0b5;">لا توجد مواعيد</p></div>
+    </div>
+  </div>
+
+  <!-- ===== المحفظة ===== -->
+  <div id="tabWallet" class="tab-content">
+    <iframe id="legalNetWalletFrame" src="/wallet/" title="محفظتي"
+      loading="lazy"
+      style="width:100%;height:900px;border:0;border-radius:16px;background:#fff;">
+    </iframe>
+  </div>
+
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  const userId = localStorage.getItem('userId');
+  if (!token) window.location.href = '/';
+
+  // ===== التبويبات =====
+  document.querySelectorAll('#lawyerTabs button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#lawyerTabs button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      const targetId = this.dataset.tab;
+      document.getElementById(targetId).classList.add('active');
+
+      // تحميل البيانات عند فتح التبويب
+      if (targetId === 'tabRoom') loadRoom();
+      if (targetId === 'tabCalendar') loadCalendar();
+      if (targetId === 'tabTrainingTasks') {
+        loadTrainingTrainees();
+        loadLawyerTrainingTasks();
+      }
+    });
+  });
+
+  // ===== جلب اسم المحامي =====
+  async function loadLawyerName() {
+    try {
+      const r = await fetch('/users/me', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const me = await r.json();
+        document.getElementById('lawyerName').textContent = me.name;
+      }
+    } catch(e) {}
+  }
+  loadLawyerName();
+
+  // ===== الإحصائيات =====
+  async function loadStats() {
+    try {
+      const r = await fetch('/consultations/lawyer/' + userId, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        const total = data.length;
+        const pending = data.filter(c => c.status === 'pending').length;
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statPending').textContent = pending;
+      }
+      const r2 = await fetch('/trainees/lawyer/' + userId, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r2.ok) {
+        const trainees = await r2.json();
+        document.getElementById('statTrainees').textContent = trainees.length;
+      }
+    } catch(e) {}
+  }
+
+  // ===== طلبات الاستشارات =====
+  async function loadRequests() {
+    try {
+      const r = await fetch('/consultations/lawyer/' + userId, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        const container = document.getElementById('requestsList');
+        if (!data.length) {
+          container.innerHTML = '<p style="color:#8aa0b5; text-align:center;">📭 لا توجد طلبات استشارات</p>';
+          return;
+        }
+        container.innerHTML = data.map(c => `
+          <div class="list-item">
+            <div>
+              <span class="name">${c.subject}</span>
+              <span class="info">من: ${c.client_name || 'غير محدد'}</span>
+              <span class="badge badge-${c.status}">${c.status}</span>
+            </div>
+            <div class="actions">
+              ${c.status === 'pending' ? `
+                <button class="btn-sm btn-accept" onclick="updateStatus('${c.id}','accepted')"><i class="fas fa-check"></i> قبول</button>
+                <button class="btn-sm btn-reject" onclick="updateStatus('${c.id}','rejected')"><i class="fas fa-times"></i> رفض</button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch(e) {}
+  }
+
+  async function updateStatus(id, status) {
+    try {
+      await fetch('/consultations/' + id + '?status=' + status, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
+      loadRequests();
+      loadStats();
+    } catch(e) {}
+  }
+
+  // ===== المتدربون =====
+  async function loadTrainees() {
+    try {
+      const r = await fetch('/trainees/lawyer/' + userId, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        const container = document.getElementById('traineesList');
+        if (!data.length) {
+          container.innerHTML = '<p style="color:#8aa0b5; text-align:center;">📚 لا يوجد متدربون تحت إشرافك</p>';
+          return;
+        }
+        container.innerHTML = data.map(t => `
+          <div class="list-item">
+            <div>
+              <span class="name">${t.name}</span>
+              <span class="badge badge-${t.status}">${t.status}</span>
+            </div>
+            <div class="actions">
+              ${t.status === 'pending' ? `
+                <button class="btn-sm btn-accept" onclick="updateTrainee('${t.id}','active')"><i class="fas fa-check"></i> قبول</button>
+                <button class="btn-sm btn-reject" onclick="updateTrainee('${t.id}','rejected')"><i class="fas fa-times"></i> رفض</button>
+              ` : ''}
+              ${t.status === 'active' ? `
+                <button class="btn-sm btn-info" onclick="updateTrainee('${t.id}','completed')"><i class="fas fa-flag-checkered"></i> إنهاء</button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch(e) {}
+  }
+
+  async function updateTrainee(id, status) {
+    try {
+      await fetch('/trainee/' + id + '/status?status=' + status, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
+      loadTrainees();
+      loadStats();
+    } catch(e) {}
+  }
+
+  // ===== الملف الشخصي =====
+  async function loadProfile() {
+    try {
+      const r = await fetch('/lawyers/my-profile', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const p = await r.json();
+        document.getElementById('editBio').value = p.bio || '';
+        document.getElementById('editCity').value = p.city || '';
+        document.getElementById('editCountry').value = p.country || '';
+        document.getElementById('editExp').value = p.years_experience || 0;
+        document.getElementById('editSpec').value = p.specialties || '';
+        document.getElementById('editHours').value = p.working_hours || '';
+        if (p.has_profile_image) {
+          const imageResponse = await fetch('/lawyers/my-profile/image', {
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
+
+          if (imageResponse.ok) {
+            const imageBlob = await imageResponse.blob();
+            document.getElementById('profilePreview').src = URL.createObjectURL(imageBlob);
+          } else {
+            document.getElementById('profilePreview').src = '';
+          }
+        } else {
+          document.getElementById('profilePreview').src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"%3E%3Ccircle cx="60" cy="60" r="60" fill="%231a2f3f"/%3E%3Ctext x="60" y="72" text-anchor="middle" font-size="50" fill="%23f5c27b"%3E⚖️%3C/text%3E%3C/svg%3E';
+        }
+      }
+    } catch(e) {}
+  }
+
+  async function uploadImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const r = await fetch('/lawyers/profile/image', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        body: formData
+      });
+      if (r.ok) {
+        const data = await r.json();
+        const imageResponse = await fetch('/lawyers/my-profile/image', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (!imageResponse.ok) {
+          throw new Error('تعذر تحميل الصورة');
+        }
+
+        const imageBlob = await imageResponse.blob();
+        const preview = document.getElementById('profilePreview');
+        if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        preview.dataset.objectUrl = URL.createObjectURL(imageBlob);
+        preview.src = preview.dataset.objectUrl;
+        showMessage('profileMsg', '✅ تم تحديث الصورة بنجاح', 'success');
+      } else {
+        showMessage('profileMsg', '❌ فشل رفع الصورة', 'error');
+      }
+    } catch(e) {
+      showMessage('profileMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  async function updateProfile() {
+    const data = {
+      bio: document.getElementById('editBio').value,
+      city: document.getElementById('editCity').value,
+      country: document.getElementById('editCountry').value,
+      years_experience: parseInt(document.getElementById('editExp').value) || 0,
+      specialties: document.getElementById('editSpec').value,
+      working_hours: document.getElementById('editHours').value
+    };
+    try {
+      const r = await fetch('/lawyers/profile/full', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(data)
+      });
+      if (r.ok) {
+        showMessage('profileMsg', '✅ تم حفظ التغييرات', 'success');
+      } else {
+        showMessage('profileMsg', '❌ فشل الحفظ', 'error');
+      }
+    } catch(e) {
+      showMessage('profileMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  // ===== غرفة المكتب =====
+  async function loadRoom() {
+    try {
+      const r = await fetch('/lawyers/room', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        document.getElementById('roomInfo').innerHTML = `
+          <div class="room-card">
+            <div><span class="room-name">🏷️ ${data.name}</span><br><span class="room-url">${data.url}</span></div>
+            <a href="${data.url}" target="_blank" class="btn-primary" style="padding:8px 20px; font-size:14px; text-decoration:none;"><i class="fas fa-video"></i> فتح الغرفة</a>
+          </div>
+          <div style="margin-top:12px; color:#8aa0b5;">📋 الدعوات النشطة: ${data.invitations ? data.invitations.length : 0}</div>
+          ${data.invitations && data.invitations.length > 0 ? data.invitations.map(inv => `
+            <div class="list-item" style="margin-top:8px;">
+              <div><span class="name">${inv.name}</span> (${inv.role})</div>
+              <div><span class="badge badge-pending">${inv.status}</span></div>
+            </div>
+          `).join('') : ''}
+        `;
+      }
+    } catch(e) {}
+  }
+
+  async function inviteToRoom() {
+    const email = document.getElementById('inviteEmail').value.trim();
+    const role = document.getElementById('inviteRole').value;
+    if (!email) {
+      showMessage('inviteMsg', '⚠️ يرجى إدخال البريد الإلكتروني', 'error');
+      return;
+    }
+    try {
+      const r = await fetch('/lawyers/room/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ email, role })
+      });
+      const data = await r.json();
+      if (r.ok) {
+        showMessage('inviteMsg', '✅ ' + data.msg, 'success');
+        document.getElementById('inviteEmail').value = '';
+        loadRoom();
+      } else {
+        showMessage('inviteMsg', '❌ ' + (data.detail || 'فشل الإرسال'), 'error');
+      }
+    } catch(e) {
+      showMessage('inviteMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  // ===== التقويم =====
+  async function loadCalendar() {
+    try {
+      const r = await fetch('/lawyer/appointments', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        const container = document.getElementById('calendarContainer');
+        if (!data.length) {
+          container.innerHTML = '<p style="color:#8aa0b5; text-align:center;">📅 لا توجد مواعيد مسجلة</p>';
+          return;
+        }
+        container.innerHTML = data.map(a => `
+          <div class="list-item">
+            <div><span class="name">${a.title}</span> <span class="info">${new Date(a.start).toLocaleString()} - ${new Date(a.end).toLocaleString()}</span></div>
+            <div><span class="badge badge-${a.status === 'scheduled' ? 'pending' : a.status}">${a.status}</span></div>
+          </div>
+        `).join('');
+      }
+    } catch(e) {}
+  }
+
+  // ===== إدارة المهام التدريبية =====
+  function trainingEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;',
+      '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function trainingStatusLabel(status) {
+    const labels = {
+      assigned: 'مكلف بالمهمة',
+      in_progress: 'قيد التنفيذ',
+      submitted: 'بانتظار المراجعة',
+      revision_requested: 'مطلوب تعديل',
+      accepted: 'مقبول',
+      active: 'نشطة',
+      archived: 'مؤرشفة'
+    };
+    return labels[status] || status || 'غير محدد';
+  }
+
+  async function loadTrainingTrainees() {
+    const select = document.getElementById('trainingTraineesSelect');
+    select.innerHTML = '<option>جاري تحميل المتدربين...</option>';
+
+    try {
+      const r = await fetch('/trainees/lawyer/' + encodeURIComponent(userId), {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'تعذر تحميل المتدربين');
+
+      const active = Array.isArray(data)
+        ? data.filter(t => t.status === 'active')
+        : [];
+
+      if (!active.length) {
+        select.innerHTML = '<option value="">لا يوجد متدربون نشطون</option>';
+        return;
+      }
+
+      select.innerHTML = active.map(t =>
+        `<option value="${trainingEscape(t.id)}">${trainingEscape(t.name)}</option>`
+      ).join('');
+
+    } catch (e) {
+      select.innerHTML = '<option value="">تعذر تحميل المتدربين</option>';
+      console.error(e);
+    }
+  }
+
+  async function createTrainingTask(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const title = form.elements.title.value.trim();
+    const description = form.elements.description.value.trim();
+    const selected = Array.from(
+      document.getElementById('trainingTraineesSelect').selectedOptions
+    ).map(option => option.value).filter(Boolean);
+
+    if (!title || !description || !selected.length) {
+      showMessage('trainingTaskCreateMsg', 'أدخل العنوان والوصف واختر متدرباً واحداً على الأقل.', 'error');
+      return;
+    }
+
+    const dueValue = form.elements.due_at.value;
+    const payload = {
+      title,
+      description,
+      trainee_ids: selected,
+      due_at: dueValue ? new Date(dueValue).toISOString() : null
+    };
+
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'جاري إنشاء المهمة...';
+
+    try {
+      const r = await fetch('/training/tasks', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'تعذر إنشاء المهمة');
+
+      form.reset();
+      showMessage('trainingTaskCreateMsg', 'تم إنشاء المهمة وتكليف المتدربين بنجاح.', 'success');
+      await loadLawyerTrainingTasks();
+
+    } catch (e) {
+      showMessage('trainingTaskCreateMsg', e.message, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'إنشاء المهمة وتكليف المتدربين';
+    }
+  }
+
+  async function loadLawyerTrainingTasks() {
+    const container = document.getElementById('lawyerTrainingTasksList');
+    container.innerHTML = '<p style="color:#8aa0b5;">جاري تحميل المهام...</p>';
+
+    try {
+      const r = await fetch('/training/tasks', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'تعذر تحميل المهام');
+
+      if (!Array.isArray(data) || !data.length) {
+        container.innerHTML = '<p style="color:#8aa0b5;">لم تنشئ أي مهام تدريبية حتى الآن.</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(task => {
+        const assignments = task.assignments || [];
+
+        return `
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">${trainingEscape(task.title)}</div>
+            <p style="white-space:pre-wrap;">${trainingEscape(task.description)}</p>
+            <p class="info">موعد التسليم: ${task.due_at ? trainingEscape(new Date(task.due_at).toLocaleString('ar')) : 'غير محدد'}</p>
+            <p>حالة المهمة: ${trainingStatusLabel(task.status)}</p>
+            <hr style="margin:14px 0;border-color:rgba(255,255,255,.08);">
+            <strong>المتدربون والتسليمات</strong>
+
+            ${assignments.length ? assignments.map(item => {
+              const assignment = item.assignment || {};
+              const submissions = item.submissions || [];
+
+              return `
+                <div class="list-item" style="display:block;margin-top:12px;">
+                  <div class="name">${trainingEscape(assignment.trainee_name || 'متدرب')}</div>
+                  <p class="info">حالة التكليف: ${trainingStatusLabel(assignment.status)}</p>
+
+                  ${submissions.length ? submissions.map(sub => `
+                    <div style="padding:12px;margin-top:10px;background:rgba(255,255,255,.035);border-radius:12px;">
+                      <strong>التسليم رقم ${Number(sub.version) || 1}</strong>
+                      <p style="white-space:pre-wrap;margin:8px 0;">${trainingEscape(sub.content || 'لا يوجد نص مرفق')}</p>
+
+                      ${sub.file_name ? `
+                        <button class="btn-sm btn-info" type="button"
+                          onclick="downloadLawyerTrainingFile('${encodeURIComponent(sub.id)}')">
+                          تنزيل ${trainingEscape(sub.file_name)}
+                        </button>
+                      ` : ''}
+
+                      ${(sub.reviews || []).map(review => `
+                        <div style="margin-top:10px;padding:10px;background:rgba(255,255,255,.05);border-radius:10px;">
+                          <strong>${review.decision === 'accepted' ? 'تم قبول التسليم' : 'طُلب تعديل التسليم'}</strong>
+                          <p>${trainingEscape(review.feedback || 'لا توجد ملاحظات')}</p>
+                          <p>التقييم: ${review.rating ? trainingEscape(review.rating) + ' / 5' : 'غير محدد'}</p>
+                        </div>
+                      `).join('')}
+
+                      ${assignment.status === 'submitted' && submissions.length > 0 && sub.id === submissions[submissions.length - 1].id ? `
+                        <form onsubmit="reviewTrainingSubmission(event, '${trainingEscape(sub.id)}')" style="margin-top:14px;">
+                          <div class="form-group">
+                            <label>قرار المراجعة</label>
+                            <select name="decision" required>
+                              <option value="accepted">قبول التسليم</option>
+                              <option value="revision_requested">طلب تعديل</option>
+                            </select>
+                          </div>
+                          <div class="form-group">
+                            <label>ملاحظات المحامي</label>
+                            <textarea name="feedback" rows="3" maxlength="10000"></textarea>
+                          </div>
+                          <div class="form-group">
+                            <label>التقييم من 1 إلى 5 (اختياري)</label>
+                            <select name="rating">
+                              <option value="">بدون تقييم</option>
+                              <option value="1">1</option>
+                              <option value="2">2</option>
+                              <option value="3">3</option>
+                              <option value="4">4</option>
+                              <option value="5">5</option>
+                            </select>
+                          </div>
+                          <button class="btn-sm btn-accept" type="submit">حفظ المراجعة</button>
+                        </form>
+                      ` : ''}
+                    </div>
+                  `).join('') : '<p class="info">لم يرسل المتدرب تسليماً بعد.</p>'}
+                </div>
+              `;
+            }).join('') : '<p class="info">لا يوجد متدربون مكلفون بهذه المهمة.</p>'}
+          </div>
+        `;
+      }).join('');
+
+    } catch (e) {
+      container.innerHTML = `<p style="color:#ff6b6b;">${trainingEscape(e.message)}</p>`;
+    }
+  }
+
+  async function reviewTrainingSubmission(event, submissionId) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const decision = form.elements.decision.value;
+    const feedback = form.elements.feedback.value.trim();
+    const ratingValue = form.elements.rating.value;
+
+    if (decision === 'revision_requested' && !feedback) {
+      alert('اكتب الملاحظات المطلوبة قبل طلب التعديل.');
+      return;
+    }
+
+    const payload = {
+      decision,
+      feedback,
+      rating: ratingValue ? Number(ratingValue) : null
+    };
+
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'جاري حفظ المراجعة...';
+
+    try {
+      const r = await fetch('/training/submissions/' + encodeURIComponent(submissionId) + '/review', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'تعذر حفظ المراجعة');
+
+      alert('تم حفظ مراجعة التسليم.');
+      await loadLawyerTrainingTasks();
+
+    } catch (e) {
+      alert(e.message);
+      button.disabled = false;
+      button.textContent = 'حفظ المراجعة';
+    }
+  }
+
+  async function downloadLawyerTrainingFile(submissionId) {
+    try {
+      const r = await fetch('/training/submissions/' + decodeURIComponent(submissionId) + '/download', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      if (!r.ok) {
+        const data = await r.json();
+        throw new Error(data.detail || 'تعذر تنزيل الملف');
+      }
+
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'training-submission';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  // ===== دوال مساعدة =====
+  function showMessage(id, text, type) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'message ' + type;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 5000);
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = '/';
+  }
+
+  // ===== التحميل الأولي =====
+  loadStats();
+  loadRequests();
+  loadTrainees();
+  loadProfile();
+  // تحميل الغرفة والتقويم عند الحاجة (يتم عبر التبويبات)
+
+// ===== LegalNet wallet secure parent bridge =====
+(() => {
+  const walletFrame = document.getElementById("legalNetWalletFrame");
+  if (!walletFrame) return;
+
+  const trustedOrigin = window.location.origin;
+  let activeWalletRequest = null;
+  let walletRequestBusy = false;
+
+  function sendWalletMessage(payload) {
+    walletFrame.contentWindow?.postMessage(payload, trustedOrigin);
+  }
+
+  function validRequestId(value) {
+    return typeof value === "string" &&
+      /^[a-zA-Z0-9_-]{12,100}$/.test(value);
+  }
+
+  function isCurrentRequest(requestId) {
+    return Boolean(
+      activeWalletRequest &&
+      activeWalletRequest.requestId === requestId
+    );
+  }
+
+  function finishWalletRequest(requestId) {
+    if (!isCurrentRequest(requestId)) return false;
+
+    clearTimeout(activeWalletRequest.timer);
+    activeWalletRequest = null;
+    walletRequestBusy = false;
+    return true;
+  }
+
+  function sendWalletError(requestId, message) {
+    if (!isCurrentRequest(requestId)) return;
+
+    sendWalletMessage({
+      type: "LEGALNET_WALLET_ERROR",
+      requestId,
+      message
+    });
+
+    finishWalletRequest(requestId);
+  }
+
+  window.addEventListener("message", async (event) => {
+    if (
+      event.origin !== trustedOrigin ||
+      event.source !== walletFrame.contentWindow ||
+      !event.data ||
+      typeof event.data !== "object" ||
+      Array.isArray(event.data)
+    ) return;
+
+    const data = event.data;
+
+    if (data.type === "LEGALNET_WALLET_READY") {
+      sendWalletMessage({ type: "LEGALNET_PARENT_READY" });
+      return;
+    }
+
+    if (data.type === "LEGALNET_WALLET_REQUEST_GRANT") {
+      if (
+        walletRequestBusy ||
+        !validRequestId(data.requestId) ||
+        !["BSC", "TRON"].includes(data.network) ||
+        typeof data.address !== "string" ||
+        data.address.length > 100 ||
+        !Number.isInteger(data.accountIndex) ||
+        data.accountIndex < 0 ||
+        data.accountIndex >= 100
+      ) return;
+
+      const address = data.address.trim();
+
+      if (
+        (data.network === "BSC" &&
+          !/^0x[a-fA-F0-9]{40}$/.test(address)) ||
+        (data.network === "TRON" &&
+          !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))
+      ) return;
+
+      const requestId = data.requestId;
+
+      walletRequestBusy = true;
+      activeWalletRequest = {
+        requestId,
+        stage: "grant",
+        network: data.network,
+        chainId: data.network === "BSC" ? "56" : "mainnet",
+        address,
+        accountIndex: data.accountIndex,
+        timer: null
+      };
+
+      activeWalletRequest.timer = setTimeout(() => {
+        sendWalletError(
+          requestId,
+          "انتهت مهلة عملية الربط؛ يرجى البدء من جديد"
+        );
+      }, 6 * 60 * 1000);
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("انتهت جلسة الدخول");
+
+        const response = await fetch("/api/wallet/link/grant", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!isCurrentRequest(requestId)) return;
+
+        if (
+          !response.ok ||
+          typeof result.grant_token !== "string" ||
+          result.purpose !== "wallet_link" ||
+          result.expires_in !== 60
+        ) {
+          throw new Error(
+            result.detail || "تعذر إنشاء تصريح الربط"
+          );
+        }
+
+        activeWalletRequest.stage = "verify";
+
+        sendWalletMessage({
+          type: "LEGALNET_WALLET_GRANT",
+          requestId,
+          grantToken: result.grant_token
+        });
+      } catch (error) {
+        sendWalletError(
+          requestId,
+          error.message || "تعذر بدء عملية الربط"
+        );
+      }
+
+      return;
+    }
+
+    if (data.type === "LEGALNET_WALLET_VERIFY") {
+      if (
+        !activeWalletRequest ||
+        activeWalletRequest.stage !== "verify" ||
+        data.requestId !== activeWalletRequest.requestId ||
+        typeof data.challengeId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(data.challengeId) ||
+        typeof data.signature !== "string" ||
+        !/^0x[a-fA-F0-9]{130}$/.test(data.signature)
+      ) return;
+
+      const requestId = data.requestId;
+      const expected = { ...activeWalletRequest };
+
+      activeWalletRequest.stage = "verifying";
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("انتهت جلسة الدخول");
+
+        const response = await fetch("/api/wallet/link/verify", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            challenge_id: data.challengeId,
+            signature: data.signature
+          })
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!isCurrentRequest(requestId)) return;
+
+        if (!response.ok) {
+          throw new Error(
+            result.detail || "تعذر التحقق من ملكية العنوان"
+          );
+        }
+
+        const addressMatches =
+          expected.network === "BSC"
+            ? typeof result.address === "string" &&
+              result.address.toLowerCase() ===
+                expected.address.toLowerCase()
+            : result.address === expected.address;
+
+        if (
+          result.verified !== true ||
+          result.network_code !== expected.network ||
+          String(result.chain_id) !== expected.chainId ||
+          !addressMatches ||
+          result.account_index !== expected.accountIndex
+        ) {
+          throw new Error(
+            "بيانات نتيجة التحقق لا تطابق طلب ربط المحفظة"
+          );
+        }
+
+        if (!isCurrentRequest(requestId)) return;
+
+        sendWalletMessage({
+          type: "LEGALNET_WALLET_RESULT",
+          requestId,
+          result
+        });
+
+        finishWalletRequest(requestId);
+      } catch (error) {
+        sendWalletError(
+          requestId,
+          error.message || "فشل التحقق من العنوان"
+        );
+      }
+
+      return;
+    }
+
+    if (
+      data.type === "LEGALNET_WALLET_CANCEL" &&
+      activeWalletRequest &&
+      data.requestId === activeWalletRequest.requestId
+    ) {
+      finishWalletRequest(data.requestId);
+    }
+  });
+})();
+
+</script>
+</body>
+</html>
+<script>
+// تحميل الفواتير
+async function loadInvoices() {
+  try {
+    const r = await fetch('/lawyer/invoices', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (r.ok) {
+      const data = await r.json();
+      const container = document.getElementById('paymentsList');
+      if (!data.length) {
+        container.innerHTML = '<p style="color:#8aa0b5; text-align:center;">📭 لا توجد فواتير</p>';
+        return;
+      }
+      container.innerHTML = data.map(inv => `
+        <div class="list-item" style="border-right: 4px solid ${inv.status === 'paid' ? '#2ed573' : '#ffa502'};">
+          <div>
+            <span class="name">💰 ${inv.amount} دينار</span>
+            <span class="info">${inv.description}</span>
+            <span class="info">📅 ${new Date(inv.due_date).toLocaleDateString()}</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="badge ${inv.status === 'paid' ? 'badge-accepted' : 'badge-pending'}">${inv.status === 'paid' ? 'مدفوعة' : 'غير مدفوعة'}</span>
+            ${inv.status === 'unpaid' ? `<button class="btn-sm btn-primary" onclick="payInvoice('${inv.id}')"><i class="fas fa-check"></i> دفع</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch(e) {}
+}
+
+// دفع الفاتورة
+async function payInvoice(invoiceId) {
+  if (!confirm('تأكيد دفع الفاتورة؟')) return;
+  try {
+    const r = await fetch('/lawyer/invoices/' + invoiceId + '/pay', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const data = await r.json();
+    if (r.ok) {
+      alert('✅ تم دفع الفاتورة');
+      loadInvoices();
+    } else {
+      alert('❌ ' + (data.detail || 'فشل الدفع'));
+    }
+  } catch(e) {
+    alert('❌ خطأ في الاتصال');
+  }
+}
+
+  async function submitAccountDeletionRequest() {
+    const passwordInput = document.getElementById('deletionPassword');
+    const reasonInput = document.getElementById('deletionReason');
+    const button = document.getElementById('submitDeletionRequest');
+    const message = document.getElementById('deletionRequestMessage');
+
+    const password = passwordInput.value;
+    const reason = reasonInput.value.trim();
+
+    message.textContent = '';
+
+    if (!password) {
+      message.textContent = 'أدخل كلمة المرور الحالية أولاً.';
+      return;
+    }
+
+    if (!confirm(
+      'سيتم تعطيل دخولك فور إرسال الطلب. هل تريد المتابعة؟'
+    )) return;
+
+    button.disabled = true;
+
+    try {
+      const response = await fetch('/account/deletion-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ password, reason })
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'تعذر إرسال طلب الإغلاق');
+      }
+
+      alert(result.message || 'تم تسجيل طلب إغلاق الحساب.');
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      window.location.href = '/';
+    } catch (error) {
+      message.textContent = error.message;
+      button.disabled = false;
+    }
+  }
+
+</script>

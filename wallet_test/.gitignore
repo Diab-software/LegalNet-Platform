@@ -1,0 +1,28 @@
+# Dependencies and local environments
+node_modules/
+pyenv/
+.env
+.env.*
+!.env.example
+
+# Secrets and wallet data
+*.pem
+*.key
+*.keystore
+*.wallet
+*.sqlite
+*.sqlite3
+*.db
+
+# Backups and temporary files
+*.bak
+*.backup
+*.before-*
+*.log
+availableBandwidth
+availableEnergy
+
+# Local and generated artifacts
+.DS_Store
+*.tmp
+*.swp

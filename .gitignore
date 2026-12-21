@@ -1,0 +1,130 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+
+# Backups
+backups/
+*.backup
+*.backup_*
+*.bak
+
+# Private user uploads
+uploads/*
+!uploads/.gitkeep
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Legacy project backups
+/legalnet_before_*/
+/legalnet_*_backup*/
+/legalnet_smtp_final_*/
+/main.py.*
+/main_test.py*
+/main_migration.py
+/main_migration.before*
+/requirements.txt.before*
+
+# Test and audit artifacts
+/static_test/
+/test*.db
+/*.dump
+/*.diff
+/security_audit_report.txt
+/*-test.pdf
+/*-test.jpg
+/large-test.pdf
+
+# Nested dependencies and environments
+**/node_modules/
+**/pyenv/
+**/__pycache__/
+
+# Temporary editor and system files
+.DS_Store
+*.swp
+*.tmp
+
+# All historical backups
+*.before-*
+*.backup*
+*.bak*
+*.dump
+*.diff
+
+# Temporary private inspection files
+/.legalnet_*
+/.wallet-link-check/
+/legalnet_env_backup_*/
+
+# Test artifacts
+/0
+/100
+/=
+/empty-test.pdf
+/fake-image.jpg
+/fake-test.pdf
+/large-test.pdf
+/valid-test.pdf
+/test_*.py
+
+# Nested private audit and temporary files
+**/.legalnet-*
+**/availableBandwidth
+**/availableEnergy
+
+# Runtime logs
+**/*.log
+
+# Legacy migration and test backups
+/main_migration.before*
+/main_test_before_*
+/main_test.py*
+
+# Temporary root inspection files
+/.wallet-link-check/
+
+# All nested historical source backups
+**/*.before-*
+**/*.bak*
+**/*.backup*
+
+# Private audit files and runtime artifacts
+**/.legalnet-*
+**/*.log
+**/availableBandwidth
+**/availableEnergy
+
+# Historical files with underscore naming
+**/*.before_*
+**/*.bak_*
+**/*.backup_*
+
+# Local development and one-time scripts
+/add_wallet_grant_model.py
+/admin-wallet-check.js
+/admin_smtp_check.js
+/admin_syntax_check.js
+/client_dashboard_check.js
+/create_test_admin.py
+/fix_wallet_account_index.py
+/update_wallet_link_routes.py
+/legalnet_reset_behavior_test.js
+/legalnet_reset_cleanup_test.js
+/legalnet_reset_failure_test.js
+/legalnet_reset_ui_check.js
+
+# Historical diffs
+/smtp_backend_diff.txt
+/smtp_frontend_diff.txt

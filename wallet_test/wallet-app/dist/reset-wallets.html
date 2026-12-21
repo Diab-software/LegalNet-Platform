@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar">
+<meta charset="utf-8">
+<title>Wallet Reset</title>
+<body style="font-family:sans-serif;text-align:center;padding:40px">
+<h2>إعادة ضبط تخزين المحفظة</h2>
+<p id="status">جارٍ تنظيف التخزين...</p>
+<script>
+const request = indexedDB.deleteDatabase("independent-wallet");
+request.onsuccess = () => {
+  document.getElementById("status").textContent =
+    "تم تنظيف تخزين المحافظ بنجاح. يمكنك إغلاق الصفحة.";
+};
+request.onerror = () => {
+  document.getElementById("status").textContent =
+    "فشل تنظيف التخزين.";
+};
+request.onblocked = () => {
+  document.getElementById("status").textContent =
+    "التخزين مشغول. أغلق جميع تبويبات المحفظة وحاول مجدداً.";
+};
+</script>
+</body>
+</html>

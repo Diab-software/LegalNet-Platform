@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚖️ LegalNet - لوحة الموكل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body {
+      background: linear-gradient(145deg, #0a1628 0%, #1a2f3f 100%);
+      min-height: 100vh;
+      padding: 24px;
+      position: relative;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 40%, rgba(245,194,123,0.04) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .dashboard-wrapper { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* ===== الهيدر ===== */
+    .header {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 28px;
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      margin-bottom: 32px;
+    }
+    .header .logo h1 {
+      color: #f5c27b;
+      font-size: 28px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header .logo p {
+      color: #8aa0b5;
+      font-size: 14px;
+      font-weight: 400;
+    }
+    .header .user-area {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .header .user-area .greeting {
+      color: #c8dae8;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .header .user-area .greeting span { color: #f5c27b; font-weight: 800; }
+    .header .user-area .role-badge {
+      background: linear-gradient(135deg, #f5c27b, #e6a85c);
+      color: #0a1628;
+      padding: 4px 16px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .btn-logout {
+      background: rgba(255,71,87,0.1);
+      color: #ff4757;
+      border: 1px solid rgba(255,71,87,0.12);
+      padding: 8px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-logout:hover {
+      background: rgba(255,71,87,0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255,71,87,0.15);
+    }
+
+    /* ===== الإحصائيات السريعة ===== */
+    .stats-mini {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-mini-item {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 16px 20px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.04);
+      transition: 0.3s;
+    }
+    .stat-mini-item:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.08); }
+    .stat-mini-item h4 { color: #f5c27b; font-size: 28px; font-weight: 800; }
+    .stat-mini-item p { color: #8aa0b5; font-size: 14px; font-weight: 500; }
+
+    /* ===== التبويبات ===== */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 20px;
+      padding: 6px;
+      margin-bottom: 32px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .tabs button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: #8aa0b5;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .tabs button:hover { background: rgba(255,255,255,0.04); color: #c8dae8; }
+    .tabs button.active {
+      background: #f5c27b;
+      color: #0a1628;
+      box-shadow: 0 6px 24px rgba(245,194,123,0.25);
+      font-weight: 700;
+    }
+    .tabs button .icon { font-size: 18px; }
+
+    /* ===== المحتوى ===== */
+    .tab-content { display: none; animation: fadeSlideUp 0.4s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== البطاقات ===== */
+    .card {
+      background: rgba(255,255,255,0.02);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 24px 28px;
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      color: #f5c27b;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ===== النماذج ===== */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      color: #c8dae8;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      outline: none;
+      transition: 0.3s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+      border-color: #f5c27b;
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 0 0 4px rgba(245,194,123,0.06);
+    }
+
+    /* ===== الأزرار ===== */
+    .btn-primary {
+      background: linear-gradient(135deg, #f5c27b, #e6a85c);
+      color: #0a1628;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(245,194,123,0.3); }
+
+    /* ===== قوائم ===== */
+    .list-item {
+      background: rgba(255,255,255,0.02);
+      padding: 14px 18px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.04);
+      transition: 0.2s;
+    }
+    .list-item:hover { background: rgba(255,255,255,0.04); }
+    .list-item .name { color: #fff; font-weight: 700; }
+    .list-item .info { color: #8aa0b5; font-size: 14px; }
+    .list-item .badge {
+      padding: 4px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-pending { background: rgba(255,165,2,0.15); color: #ffa502; }
+    .badge-accepted { background: rgba(46,213,115,0.15); color: #2ed573; }
+    .badge-rejected { background: rgba(255,71,87,0.15); color: #ff4757; }
+    .badge-completed { background: rgba(52,152,219,0.15); color: #3498db; }
+
+
+    /* ===== عروض أسعار الاستشارات ===== */
+    .consultation-item {
+      display: block;
+      width: 100%;
+    }
+    .consultation-heading {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .consultation-status {
+      margin-bottom: 16px;
+    }
+    .offers-area {
+      width: 100%;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+    }
+    .offers-area > strong {
+      display: block;
+      color: #f5c27b;
+      margin-bottom: 12px;
+    }
+    .offer-card {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(245,194,123,0.12);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .offer-price {
+      color: #f5c27b;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      direction: ltr;
+      text-align: right;
+    }
+    .offer-note {
+      color: #8aa0b5;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .offer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .offer-action {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .offer-action:hover {
+      transform: translateY(-2px);
+    }
+    .offer-action.accept {
+      background: rgba(46,213,115,0.15);
+      color: #2ed573;
+      border: 1px solid rgba(46,213,115,0.25);
+    }
+    .offer-action.reject {
+      background: rgba(255,71,87,0.12);
+      color: #ff4757;
+      border: 1px solid rgba(255,71,87,0.22);
+    }
+    @media (max-width: 480px) {
+      .offer-actions {
+        flex-direction: column;
+      }
+      .offer-action {
+        width: 100%;
+      }
+    }
+
+    /* ===== البحث ===== */
+    .search-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .search-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      outline: none;
+      transition: 0.3s;
+    }
+    .search-row input:focus {
+      border-color: #f5c27b;
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 0 0 4px rgba(245,194,123,0.06);
+    }
+    .search-row button {
+      padding: 12px 28px;
+      background: #f5c27b;
+      border: none;
+      border-radius: 14px;
+      font-weight: 800;
+      color: #0a1628;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .search-row button:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,194,123,0.25); }
+
+    /* ===== الرسائل ===== */
+    .message { padding: 12px; border-radius: 12px; margin-top: 12px; font-weight: 600; display: none; }
+    .message.success { display: block; background: rgba(46,213,115,0.1); color: #2ed573; border: 1px solid rgba(46,213,115,0.12); }
+    .message.error { display: block; background: rgba(255,71,87,0.1); color: #ff4757; border: 1px solid rgba(255,71,87,0.12); }
+
+    /* ===== استجابة ===== */
+    @media (max-width: 768px) {
+      body { padding: 16px; }
+      .header { flex-direction: column; align-items: stretch; text-align: center; }
+      .header .user-area { justify-content: center; }
+      .tabs button { flex: 1 1 45%; font-size: 13px; padding: 10px 12px; }
+      .search-row { flex-direction: column; }
+      .stats-mini { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .tabs button { flex: 1 1 100%; }
+      .stats-mini { grid-template-columns: 1fr; }
+    }
+
+    /* ===== سكرول ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #f5c27b; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <!-- ===== الهيدر ===== -->
+  <header class="header">
+    <div class="logo">
+      <h1><i class="fas fa-user-tie" style="color:#f5c27b;"></i> LegalNet</h1>
+      <p>لوحة تحكم الموكل</p>
+    </div>
+    <div class="user-area">
+      <span class="greeting">مرحباً، <span id="clientName">الموكل</span></span>
+      <span class="role-badge"><i class="fas fa-user"></i> موكل</span>
+      <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
+    </div>
+  </header>
+
+  <!-- ===== الإحصائيات السريعة ===== -->
+  <div class="stats-mini" id="statsMini">
+    <div class="stat-mini-item"><h4 id="statTotal">0</h4><p>إجمالي الاستشارات</p></div>
+    <div class="stat-mini-item"><h4 id="statPending">0</h4><p>معلقة</p></div>
+    <div class="stat-mini-item"><h4 id="statAccepted">0</h4><p>مقبولة</p></div>
+  </div>
+
+  <!-- ===== التبويبات ===== -->
+  <nav class="tabs" id="clientTabs">
+    <button class="active" data-tab="tabSearch"><span class="icon">🔍</span> بحث</button>
+    <button data-tab="tabConsult"><span class="icon">📝</span> استشارة جديدة</button>
+    <button data-tab="tabHistory"><span class="icon">📋</span> سجلي</button>
+    <button data-tab="tabComplaint"><span class="icon">📩</span> شكوى</button>
+    <button data-tab="tabWallet"><span class="icon">🪙</span> محفظتي</button>
+
+<button data-tab="tabAccountSettings"><span class="icon">⚙️</span> إعدادات الحساب</button>
+</nav>
+
+  <div id="tabAccountSettings" class="tab-content">
+    <div class="card">
+      <div class="card-title">⚙️ إعدادات الحساب</div>
+      <h3 style="color:#f5c27b;">طلب إغلاق الحساب ومحو بيانات الهوية</h3>
+      <p style="color:#8aa0b5;line-height:1.9;">
+        يمكنك طلب إغلاق حسابك. عند إرسال الطلب سيتم تعطيل دخولك مباشرة،
+        ثم تراجعه الإدارة. قد تحتفظ المنصة بالسجلات القانونية والمالية
+        التي يلزم الاحتفاظ بها.
+      </p>
+
+      <div class="form-group">
+        <label>كلمة المرور الحالية</label>
+        <input type="password" id="deletionPassword"
+          autocomplete="current-password" required
+          placeholder="أدخل كلمة المرور للتحقق">
+      </div>
+
+      <div class="form-group">
+        <label>سبب طلب الإغلاق (اختياري)</label>
+        <textarea id="deletionReason" rows="4" maxlength="2000"
+          placeholder="يمكنك توضيح سبب طلبك"></textarea>
+      </div>
+
+      <button class="btn-primary" type="button"
+        id="submitDeletionRequest" onclick="submitAccountDeletionRequest()"
+        style="background:#9b3434;">
+        طلب إغلاق الحساب
+      </button>
+      <div id="deletionRequestMessage" class="message"></div>
+    </div>
+  </div>
+
+
+  <!-- ===== تبويب البحث ===== -->
+  <div id="tabSearch" class="tab-content active">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-search" style="color:#f5c27b;"></i> ابحث عن محامٍ</div>
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="ابحث بالاسم، المدينة، التخصص...">
+        <button onclick="searchLawyers()"><i class="fas fa-search"></i> بحث</button>
+      </div>
+      <div id="searchResults"><p style="color:#8aa0b5; text-align:center;">ابحث عن محامين لتظهر النتائج هنا</p></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب استشارة جديدة ===== -->
+  <div id="tabConsult" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-pen" style="color:#f5c27b;"></i> طلب استشارة جديدة</div>
+      <div class="form-group">
+        <label><i class="fas fa-user-tie"></i> اختر المحامي</label>
+        <select id="consultLawyerId">
+          <option value="">-- اختر محامياً --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-tag"></i> الموضوع</label>
+        <input type="text" id="consultSubject" placeholder="موضوع الاستشارة">
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-align-left"></i> الوصف</label>
+        <textarea id="consultDesc" rows="3" placeholder="تفاصيل القضية..."></textarea>
+      </div>
+      <button class="btn-primary" onclick="createConsultation()"><i class="fas fa-paper-plane"></i> إرسال الاستشارة</button>
+      <div id="consultMsg" class="message"></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب سجل الاستشارات ===== -->
+  <div id="tabHistory" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-history" style="color:#f5c27b;"></i> سجل استشاراتي</div>
+      <div id="historyList"><p style="color:#8aa0b5; text-align:center;">لا توجد استشارات سابقة</p></div>
+    </div>
+  </div>
+
+  <!-- ===== تبويب الشكوى ===== -->
+  <div id="tabComplaint" class="tab-content">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-exclamation-triangle" style="color:#f5c27b;"></i> إرسال شكوى</div>
+      <div class="form-group">
+        <label><i class="fas fa-tag"></i> الموضوع</label>
+        <input type="text" id="compSubject" placeholder="موضوع الشكوى">
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-align-left"></i> الرسالة</label>
+        <textarea id="compMsg" rows="3" placeholder="تفاصيل الشكوى..."></textarea>
+      </div>
+      <button class="btn-primary" onclick="sendComplaint()"><i class="fas fa-paper-plane"></i> إرسال الشكوى</button>
+      <div id="compMsgDiv" class="message"></div>
+    </div>
+
+  </div>
+
+  <div id="tabWallet" class="tab-content">
+    <iframe id="legalNetWalletFrame" src="/wallet/" title="محفظتي"
+      loading="lazy"
+      style="width:100%;height:900px;border:0;border-radius:16px;background:#fff;">
+    </iframe>
+  </div>
+
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  const userId = localStorage.getItem('userId');
+  if (!token) window.location.href = '/';
+
+  // ===== التبويبات =====
+  document.querySelectorAll('#clientTabs button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#clientTabs button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById(this.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ===== جلب اسم الموكل =====
+  async function loadClientName() {
+    try {
+      const r = await fetch('/users/me', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const me = await r.json();
+        document.getElementById('clientName').textContent = me.name;
+      }
+    } catch(e) {}
+  }
+  loadClientName();
+
+  // ===== تحميل قائمة المحامين =====
+  async function loadLawyersList() {
+    try {
+      const r = await fetch('/public/lawyers');
+      if (r.ok) {
+        const lawyers = await r.json();
+        const sel = document.getElementById('consultLawyerId');
+        sel.innerHTML = '<option value="">-- اختر محامياً --</option>';
+        lawyers.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = `${l.name} (${l.city || 'مدينة غير محددة'}) - ${l.specialties || 'عام'}`;
+          sel.appendChild(opt);
+        });
+      }
+    } catch(e) {}
+  }
+  loadLawyersList();
+
+  // ===== الإحصائيات =====
+  async function loadStats() {
+    try {
+      const r = await fetch('/consultations/client/' + userId, { headers: { 'Authorization': 'Bearer ' + token } });
+      if (r.ok) {
+        const data = await r.json();
+        const total = data.length;
+        const pending = data.filter(c => c.status === 'pending').length;
+        const accepted = data.filter(c => c.status === 'accepted').length;
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statPending').textContent = pending;
+        document.getElementById('statAccepted').textContent = accepted;
+      }
+    } catch(e) {}
+  }
+
+  // ===== البحث عن محامين =====
+  async function searchLawyers() {
+    const q = document.getElementById('searchInput').value.trim();
+    try {
+      const r = await fetch('/lawyers/search?city=' + encodeURIComponent(q) + '&name=' + encodeURIComponent(q), {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (r.ok) {
+        const data = await r.json();
+        const container = document.getElementById('searchResults');
+        if (!data.length) {
+          container.innerHTML = '<p style="color:#8aa0b5; text-align:center;">🔍 لا يوجد محامون مطابقون</p>';
+          return;
+        }
+        container.innerHTML = data.map(l => `
+          <div class="list-item">
+            <div>
+              <span class="name"><i class="fas fa-user-tie" style="color:#f5c27b;"></i> ${l.name}</span>
+              <span class="info"><i class="fas fa-map-marker-alt"></i> ${l.city || 'مدينة غير محددة'}</span>
+            </div>
+            <div>
+              <span class="info">${l.specialties || 'عام'} | ${l.years_experience || 0} سنة</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch(e) {}
+  }
+
+  // ===== إنشاء استشارة =====
+  async function createConsultation() {
+    const lawyer_id = document.getElementById('consultLawyerId').value;
+    const subject = document.getElementById('consultSubject').value.trim();
+    const desc = document.getElementById('consultDesc').value.trim();
+    if (!lawyer_id || !subject) {
+      showMessage('consultMsg', '⚠️ يرجى اختيار محامٍ وإدخال موضوع', 'error');
+      return;
+    }
+    try {
+      const r = await fetch('/consultations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ client_id: userId, lawyer_id, subject, description: desc || '' })
+      });
+      const data = await r.json();
+      if (r.ok) {
+        showMessage('consultMsg', '✅ تم إرسال الاستشارة بنجاح', 'success');
+        document.getElementById('consultLawyerId').value = '';
+        document.getElementById('consultSubject').value = '';
+        document.getElementById('consultDesc').value = '';
+        loadStats();
+        loadHistory();
+      } else {
+        showMessage('consultMsg', '❌ ' + (data.detail || 'حدث خطأ'), 'error');
+      }
+    } catch(e) {
+      showMessage('consultMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  // ===== تحميل سجل الاستشارات =====
+  async function loadHistory() {
+    try {
+      const r = await fetch('/consultations/client/' + userId, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      if (!r.ok) {
+        showMessage('historyMsg', 'تعذر تحميل سجل الاستشارات', 'error');
+        return;
+      }
+
+      const data = await r.json();
+      const container = document.getElementById('historyList');
+
+      if (!data.length) {
+        container.innerHTML = '<p style="color:#8aa0b5;text-align:center;">📭 لا توجد استشارات سابقة</p>';
+        return;
+      }
+
+      const cards = await Promise.all(data.map(async c => {
+        let offers = [];
+        let offersError = false;
+
+        try {
+          const response = await fetch(
+            `/consultations/${encodeURIComponent(c.id)}/offers`,
+            { headers: { 'Authorization': 'Bearer ' + token } }
+          );
+
+          if (response.ok) {
+            offers = await response.json();
+          } else {
+            offersError = true;
+          }
+        } catch (e) {
+          offersError = true;
+        }
+
+        const statusNames = {
+          pending: 'قيد الانتظار',
+          accepted: 'مقبولة',
+          rejected: 'مرفوضة',
+          completed: 'مكتملة'
+        };
+
+        const offerStatusNames = {
+          pending: 'بانتظار ردك',
+          accepted: 'مقبول',
+          rejected: 'مرفوض',
+          superseded: 'استُبدل بعرض أحدث',
+          expired: 'منتهي الصلاحية'
+        };
+
+        const offerCards = offers.map(o => {
+          const statusClass =
+            o.status === 'pending' ? 'badge-pending' :
+            o.status === 'accepted' ? 'badge-accepted' :
+            'badge-rejected';
+
+          const actions = o.status === 'pending' ? `
+            <div class="offer-actions">
+              <button type="button" class="offer-action accept"
+                data-cons="${escapeHtml(c.id)}"
+                data-offer="${escapeHtml(o.offer_id)}"
+                data-decision="accepted">قبول السعر</button>
+              <button type="button" class="offer-action reject"
+                data-cons="${escapeHtml(c.id)}"
+                data-offer="${escapeHtml(o.offer_id)}"
+                data-decision="rejected">رفض السعر</button>
+            </div>
+            <div id="offerMsg-${escapeHtml(o.offer_id)}" class="message"></div>
+          ` : '';
+
+          const paymentNotice = o.status === 'accepted'
+            ? '<p class="offer-note">تم قبول السعر، لكن الدفع لم يبدأ بعد.</p>'
+            : '';
+
+          return `
+            <div class="offer-card">
+              <div class="offer-price">${escapeHtml(o.amount)} USDT</div>
+              <span class="badge ${statusClass}">
+                ${escapeHtml(offerStatusNames[o.status] || o.status)}
+              </span>
+              ${paymentNotice}
+              ${actions}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="list-item consultation-item">
+            <div class="consultation-heading">
+              <span class="name">${escapeHtml(c.subject || '')}</span>
+              <span class="info">⚖️ المحامي: ${escapeHtml(c.lawyer_name || 'غير محدد')}</span>
+            </div>
+            <div class="consultation-status">
+              <span class="badge badge-${escapeHtml(c.status)}">
+                ${escapeHtml(statusNames[c.status] || c.status)}
+              </span>
+            </div>
+            <div class="offers-area">
+              <strong>عروض الأسعار</strong>
+              ${offersError
+                ? '<p class="info">تعذر تحميل عروض الأسعار.</p>'
+                : offerCards || '<p class="info">لم يقدّم المحامي عرض سعر بعد.</p>'}
+            </div>
+          </div>
+        `;
+      }));
+
+      container.innerHTML = cards.join('');
+
+      container.querySelectorAll('.offer-action').forEach(button => {
+        button.addEventListener('click', () => {
+          decideConsultationOffer(
+            button.dataset.cons,
+            button.dataset.offer,
+            button.dataset.decision
+          );
+        });
+      });
+
+    } catch (e) {
+      console.error('loadHistory error:', e);
+    }
+  }
+
+  async function decideConsultationOffer(consId, offerId, decision) {
+    const action = decision === 'accepted' ? 'قبول' : 'رفض';
+
+    if (!confirm(`هل أنت متأكد من ${action} عرض السعر؟`)) return;
+
+    try {
+      const r = await fetch(
+        `/consultations/${encodeURIComponent(consId)}/offers/${encodeURIComponent(offerId)}/decision`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ decision })
+        }
+      );
+
+      const result = await r.json().catch(() => ({}));
+
+      if (!r.ok) {
+        showMessage(
+          'offerMsg-' + offerId,
+          result.detail || 'تعذر تسجيل قرارك',
+          'error'
+        );
+        return;
+      }
+
+      showMessage(
+        'offerMsg-' + offerId,
+        decision === 'accepted'
+          ? 'تم قبول السعر. الدفع لم يبدأ بعد.'
+          : 'تم رفض عرض السعر.',
+        'success'
+      );
+
+      await loadHistory();
+
+    } catch (e) {
+      showMessage('offerMsg-' + offerId, 'خطأ في الاتصال بالخادم', 'error');
+    }
+  }
+
+  // ===== إرسال شكوى =====
+  async function sendComplaint() {
+    const subject = document.getElementById('compSubject').value.trim();
+    const msg = document.getElementById('compMsg').value.trim();
+    if (!subject || !msg) {
+      showMessage('compMsgDiv', '⚠️ يرجى ملء جميع الحقول', 'error');
+      return;
+    }
+    try {
+      const r = await fetch('/complaints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ subject, message: msg })
+      });
+      if (r.ok) {
+        showMessage('compMsgDiv', '✅ تم إرسال الشكوى بنجاح', 'success');
+        document.getElementById('compSubject').value = '';
+        document.getElementById('compMsg').value = '';
+      } else {
+        showMessage('compMsgDiv', '❌ فشل إرسال الشكوى', 'error');
+      }
+    } catch(e) {
+      showMessage('compMsgDiv', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[ch]);
+  }
+
+  // ===== دوال مساعدة =====
+  function showMessage(id, text, type) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'message ' + type;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 5000);
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = '/';
+  }
+
+  // ===== التحميل الأولي =====
+  loadStats();
+  loadHistory();
+  // تحميل البحث التلقائي (اختياري)
+  setTimeout(searchLawyers, 500);
+
+// ===== LegalNet wallet secure parent bridge =====
+(() => {
+  const walletFrame = document.getElementById("legalNetWalletFrame");
+  if (!walletFrame) return;
+
+  const trustedOrigin = window.location.origin;
+  let activeWalletRequest = null;
+  let walletRequestBusy = false;
+
+  function sendWalletMessage(payload) {
+    walletFrame.contentWindow?.postMessage(payload, trustedOrigin);
+  }
+
+  function validRequestId(value) {
+    return typeof value === "string" &&
+      /^[a-zA-Z0-9_-]{12,100}$/.test(value);
+  }
+
+  function isCurrentRequest(requestId) {
+    return Boolean(
+      activeWalletRequest &&
+      activeWalletRequest.requestId === requestId
+    );
+  }
+
+  function finishWalletRequest(requestId) {
+    if (!isCurrentRequest(requestId)) return false;
+
+    clearTimeout(activeWalletRequest.timer);
+    activeWalletRequest = null;
+    walletRequestBusy = false;
+    return true;
+  }
+
+  function sendWalletError(requestId, message) {
+    if (!isCurrentRequest(requestId)) return;
+
+    sendWalletMessage({
+      type: "LEGALNET_WALLET_ERROR",
+      requestId,
+      message
+    });
+
+    finishWalletRequest(requestId);
+  }
+
+  window.addEventListener("message", async (event) => {
+    if (
+      event.origin !== trustedOrigin ||
+      event.source !== walletFrame.contentWindow ||
+      !event.data ||
+      typeof event.data !== "object" ||
+      Array.isArray(event.data)
+    ) return;
+
+    const data = event.data;
+
+    if (data.type === "LEGALNET_WALLET_READY") {
+      sendWalletMessage({ type: "LEGALNET_PARENT_READY" });
+      return;
+    }
+
+    if (data.type === "LEGALNET_WALLET_REQUEST_GRANT") {
+      if (
+        walletRequestBusy ||
+        !validRequestId(data.requestId) ||
+        !["BSC", "TRON"].includes(data.network) ||
+        typeof data.address !== "string" ||
+        data.address.length > 100 ||
+        !Number.isInteger(data.accountIndex) ||
+        data.accountIndex < 0 ||
+        data.accountIndex >= 100
+      ) return;
+
+      const address = data.address.trim();
+
+      if (
+        (data.network === "BSC" &&
+          !/^0x[a-fA-F0-9]{40}$/.test(address)) ||
+        (data.network === "TRON" &&
+          !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address))
+      ) return;
+
+      const requestId = data.requestId;
+
+      walletRequestBusy = true;
+      activeWalletRequest = {
+        requestId,
+        stage: "grant",
+        network: data.network,
+        chainId: data.network === "BSC" ? "56" : "mainnet",
+        address,
+        accountIndex: data.accountIndex,
+        timer: null
+      };
+
+      activeWalletRequest.timer = setTimeout(() => {
+        sendWalletError(
+          requestId,
+          "انتهت مهلة عملية الربط؛ يرجى البدء من جديد"
+        );
+      }, 6 * 60 * 1000);
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("انتهت جلسة الدخول");
+
+        const response = await fetch("/api/wallet/link/grant", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!isCurrentRequest(requestId)) return;
+
+        if (
+          !response.ok ||
+          typeof result.grant_token !== "string" ||
+          result.purpose !== "wallet_link" ||
+          result.expires_in !== 60
+        ) {
+          throw new Error(
+            result.detail || "تعذر إنشاء تصريح الربط"
+          );
+        }
+
+        activeWalletRequest.stage = "verify";
+
+        sendWalletMessage({
+          type: "LEGALNET_WALLET_GRANT",
+          requestId,
+          grantToken: result.grant_token
+        });
+      } catch (error) {
+        sendWalletError(
+          requestId,
+          error.message || "تعذر بدء عملية الربط"
+        );
+      }
+
+      return;
+    }
+
+    if (data.type === "LEGALNET_WALLET_VERIFY") {
+      if (
+        !activeWalletRequest ||
+        activeWalletRequest.stage !== "verify" ||
+        data.requestId !== activeWalletRequest.requestId ||
+        typeof data.challengeId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(data.challengeId) ||
+        typeof data.signature !== "string" ||
+        !/^0x[a-fA-F0-9]{130}$/.test(data.signature)
+      ) return;
+
+      const requestId = data.requestId;
+      const expected = { ...activeWalletRequest };
+
+      activeWalletRequest.stage = "verifying";
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("انتهت جلسة الدخول");
+
+        const response = await fetch("/api/wallet/link/verify", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            challenge_id: data.challengeId,
+            signature: data.signature
+          })
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!isCurrentRequest(requestId)) return;
+
+        if (!response.ok) {
+          throw new Error(
+            result.detail || "تعذر التحقق من ملكية العنوان"
+          );
+        }
+
+        const addressMatches =
+          expected.network === "BSC"
+            ? typeof result.address === "string" &&
+              result.address.toLowerCase() ===
+                expected.address.toLowerCase()
+            : result.address === expected.address;
+
+        if (
+          result.verified !== true ||
+          result.network_code !== expected.network ||
+          String(result.chain_id) !== expected.chainId ||
+          !addressMatches ||
+          result.account_index !== expected.accountIndex
+        ) {
+          throw new Error(
+            "بيانات نتيجة التحقق لا تطابق طلب ربط المحفظة"
+          );
+        }
+
+        if (!isCurrentRequest(requestId)) return;
+
+        sendWalletMessage({
+          type: "LEGALNET_WALLET_RESULT",
+          requestId,
+          result
+        });
+
+        finishWalletRequest(requestId);
+      } catch (error) {
+        sendWalletError(
+          requestId,
+          error.message || "فشل التحقق من العنوان"
+        );
+      }
+
+      return;
+    }
+
+    if (
+      data.type === "LEGALNET_WALLET_CANCEL" &&
+      activeWalletRequest &&
+      data.requestId === activeWalletRequest.requestId
+    ) {
+      finishWalletRequest(data.requestId);
+    }
+  });
+})();
+
+
+  async function submitAccountDeletionRequest() {
+    const passwordInput = document.getElementById('deletionPassword');
+    const reasonInput = document.getElementById('deletionReason');
+    const button = document.getElementById('submitDeletionRequest');
+    const message = document.getElementById('deletionRequestMessage');
+
+    const password = passwordInput.value;
+    const reason = reasonInput.value.trim();
+
+    message.textContent = '';
+
+    if (!password) {
+      message.textContent = 'أدخل كلمة المرور الحالية أولاً.';
+      return;
+    }
+
+    if (!confirm(
+      'سيتم تعطيل دخولك فور إرسال الطلب. هل تريد المتابعة؟'
+    )) return;
+
+    button.disabled = true;
+
+    try {
+      const response = await fetch('/account/deletion-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ password, reason })
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.detail || 'تعذر إرسال طلب الإغلاق');
+      }
+
+      alert(result.message || 'تم تسجيل طلب إغلاق الحساب.');
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      window.location.href = '/';
+    } catch (error) {
+      message.textContent = error.message;
+      button.disabled = false;
+    }
+  }
+
+</script>
+</body>
+</html>

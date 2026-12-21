@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚖️ LegalNet - المنصة القانونية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body {
+      background: linear-gradient(145deg, #0a1628 0%, #1a2f3f 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      position: relative;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 40%, rgba(245,194,123,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 40px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 520px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+      position: relative;
+      z-index: 1;
+      transition: 0.3s;
+    }
+    .container:hover { border-color: rgba(255,255,255,0.1); }
+
+    .logo { text-align: center; margin-bottom: 32px; }
+    .logo h1 {
+      color: #f5c27b;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .logo p { color: #8aa0b5; font-size: 15px; margin-top: 4px; }
+
+    /* ===== التبويبات ===== */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 18px;
+      padding: 5px;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .tabs button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: #8aa0b5;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tabs button.active {
+      background: #f5c27b;
+      color: #0a1628;
+      box-shadow: 0 4px 20px rgba(245,194,123,0.25);
+    }
+    .tabs button:hover:not(.active) {
+      background: rgba(255,255,255,0.04);
+      color: #c8dae8;
+    }
+
+    /* ===== النماذج ===== */
+    .form-group { margin-bottom: 20px; position: relative; }
+    .form-group label {
+      display: block;
+      color: #c8dae8;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .form-group .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .form-group .input-wrapper .icon-left {
+      position: absolute;
+      right: 14px;
+      color: #5a7184;
+      font-size: 16px;
+      pointer-events: none;
+      transition: 0.3s;
+    }
+    .form-group .input-wrapper input {
+      width: 100%;
+      padding: 14px 46px 14px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: 0.3s;
+    }
+    .form-group .input-wrapper input:focus {
+      border-color: #f5c27b;
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 0 0 4px rgba(245,194,123,0.06);
+    }
+    .form-group .input-wrapper input:focus + .icon-left,
+    .form-group .input-wrapper input:focus ~ .icon-right {
+      color: #f5c27b;
+    }
+    .form-group .input-wrapper .icon-right {
+      position: absolute;
+      left: 14px;
+      color: #5a7184;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 18px;
+    }
+    .form-group .input-wrapper .icon-right:hover { color: #c8dae8; }
+    .form-group .input-wrapper input::placeholder { color: #5a7184; }
+    .form-group .input-wrapper input.error { border-color: #ff4757; box-shadow: 0 0 0 4px rgba(255,71,87,0.08); }
+    .form-group .input-wrapper input.success { border-color: #2ed573; box-shadow: 0 0 0 4px rgba(46,213,115,0.08); }
+
+    /* ===== خيارات إضافية ===== */
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .form-options .remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #8aa0b5;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .form-options .remember input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #f5c27b;
+      cursor: pointer;
+    }
+    .form-options .forgot a {
+      color: #f5c27b;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0.7;
+      transition: 0.2s;
+    }
+    .form-options .forgot a:hover { opacity: 1; text-decoration: underline; }
+
+    /* ===== الأزرار ===== */
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f5c27b, #e6a85c);
+      color: #0a1628;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 36px rgba(245,194,123,0.35);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn i { font-size: 20px; }
+
+    /* ===== الرسائل ===== */
+    .message {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 600;
+      display: none;
+      animation: fadeSlideUp 0.3s ease;
+    }
+    .message.success {
+      display: block;
+      background: rgba(46,213,115,0.1);
+      color: #2ed573;
+      border: 1px solid rgba(46,213,115,0.15);
+    }
+    .message.error {
+      display: block;
+      background: rgba(255,71,87,0.1);
+      color: #ff4757;
+      border: 1px solid rgba(255,71,87,0.15);
+    }
+    .message.info {
+      display: block;
+      background: rgba(52,152,219,0.1);
+      color: #3498db;
+      border: 1px solid rgba(52,152,219,0.15);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== روابط إضافية ===== */
+    .extra-links {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .extra-links a {
+      color: #8aa0b5;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .extra-links a:hover { color: #f5c27b; text-decoration: underline; }
+
+    /* ===== حقول التسجيل (مخفية) ===== */
+    .hidden { display: none !important; }
+    .sub-fields {
+      padding: 12px 0 4px 0;
+      border-top: 1px solid rgba(255,255,255,0.03);
+      margin-top: 8px;
+    }
+    .form-group input[type="file"] {
+      padding: 12px;
+      background: rgba(255,255,255,0.02);
+      border: 1px dashed rgba(255,255,255,0.1);
+      color: #8aa0b5;
+    }
+    .form-group input[type="file"]::file-selector-button {
+      background: #f5c27b;
+      color: #0a1628;
+      border: none;
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .form-group input[type="file"]::file-selector-button:hover { transform: scale(1.05); }
+    .form-group select {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: 0.3s;
+    }
+    .form-group select:focus {
+      border-color: #f5c27b;
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 0 0 4px rgba(245,194,123,0.06);
+    }
+    .form-group select option { background: #1a2f3f; color: #fff; }
+
+    /* ===== استجابة ===== */
+    @media (max-width: 600px) {
+      .container { padding: 28px 20px; }
+      .logo h1 { font-size: 28px; }
+      .tabs button { font-size: 14px; padding: 10px; }
+      .form-options { flex-direction: column; align-items: stretch; }
+      .form-options .remember { justify-content: center; }
+      .form-options .forgot { text-align: center; }
+    }
+    @media (max-width: 400px) {
+      .container { padding: 20px 16px; }
+      .logo h1 { font-size: 24px; }
+    }
+
+    /* ===== سكرول ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #f5c27b; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div class="container" id="authContainer">
+  <div class="logo">
+    <h1><i class="fas fa-gavel" style="color:#f5c27b;"></i> LegalNet</h1>
+    <p>المنصة القانونية المتكاملة</p>
+  </div>
+
+  <div class="tabs">
+    <button class="active" onclick="switchTab('login')">
+      <i class="fas fa-sign-in-alt"></i> تسجيل دخول
+    </button>
+    <button onclick="switchTab('register')">
+      <i class="fas fa-user-plus"></i> إنشاء حساب
+    </button>
+  </div>
+
+  <!-- ===== تسجيل الدخول ===== -->
+  <div id="loginForm">
+    <div class="form-group">
+      <label><i class="fas fa-envelope" style="color:#f5c27b;"></i> البريد الإلكتروني</label>
+      <div class="input-wrapper">
+        <input type="email" id="loginEmail" placeholder="example@mail.com">
+        <span class="icon-left"><i class="fas fa-envelope"></i></span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label><i class="fas fa-lock" style="color:#f5c27b;"></i> كلمة المرور</label>
+      <div class="input-wrapper">
+        <input type="password" id="loginPass" placeholder="••••••••">
+        <span class="icon-left"><i class="fas fa-lock"></i></span>
+        <span class="icon-right" onclick="togglePassword('loginPass', this)"><i class="fas fa-eye"></i></span>
+      </div>
+    </div>
+
+    <div class="form-options">
+      <label class="remember">
+        <input type="checkbox" id="rememberMe"> تذكرني
+      </label>
+      <div class="forgot"><a href="#" onclick="showPasswordReset(); return false;">نسيت كلمة المرور؟</a></div>
+    </div>
+
+    <button class="btn" onclick="login()"><i class="fas fa-arrow-left"></i> دخول</button>
+    <div id="loginMsg" class="message"></div>
+  </div>
+
+
+  <!-- ===== استعادة كلمة المرور ===== -->
+  <div id="passwordResetForm" class="hidden">
+    <h2 style="color:#f5c27b;text-align:center;margin-bottom:12px;">استعادة كلمة المرور</h2>
+    <p style="color:#8aa0b5;text-align:center;margin-bottom:24px;">اتبع الخطوات لاستعادة حسابك بأمان.</p>
+
+    <div id="resetEmailStep">
+      <div class="form-group">
+        <label>البريد الإلكتروني</label>
+        <div class="input-wrapper">
+          <input type="email" id="resetEmail" placeholder="example@mail.com">
+        </div>
+      </div>
+      <button class="btn" type="button" onclick="requestResetCode()">إرسال رمز التحقق</button>
+      <div id="resetEmailMsg" class="message"></div>
+    </div>
+
+    <div id="resetOtpStep" class="hidden">
+      <div class="form-group">
+        <label>رمز التحقق المكوّن من 6 أرقام</label>
+        <div class="input-wrapper">
+          <input type="text" id="resetOtp" inputmode="numeric" maxlength="6" placeholder="000000">
+        </div>
+      </div>
+      <button class="btn" type="button" onclick="verifyResetCode()">تحقق من الرمز</button>
+      <div id="resetOtpMsg" class="message"></div>
+    </div>
+
+    <div id="resetPasswordStep" class="hidden">
+      <div class="form-group">
+        <label>كلمة المرور الجديدة</label>
+        <div class="input-wrapper">
+          <input type="password" id="resetNewPassword" minlength="6" maxlength="128">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>تأكيد كلمة المرور الجديدة</label>
+        <div class="input-wrapper">
+          <input type="password" id="resetConfirmPassword" minlength="6" maxlength="128">
+        </div>
+      </div>
+      <button class="btn" type="button" onclick="submitNewPassword()">تغيير كلمة المرور</button>
+      <div id="resetPasswordMsg" class="message"></div>
+    </div>
+
+    <button class="btn" type="button" style="margin-top:12px;background:transparent;border:1px solid rgba(245,194,123,.4);color:#f5c27b;" onclick="backToLogin()">العودة إلى تسجيل الدخول</button>
+  </div>
+
+  <!-- ===== إنشاء حساب ===== -->
+  <div id="registerForm" class="hidden">
+    <form id="registerFormElement" enctype="multipart/form-data">
+      <div class="form-group">
+        <label><i class="fas fa-user" style="color:#f5c27b;"></i> الاسم الكامل <span style="color:#ff4757;">*</span></label>
+        <div class="input-wrapper">
+          <input type="text" id="regName" placeholder="أحمد المحامي" required>
+          <span class="icon-left"><i class="fas fa-user"></i></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-envelope" style="color:#f5c27b;"></i> البريد الإلكتروني <span style="color:#ff4757;">*</span></label>
+        <div class="input-wrapper">
+          <input type="email" id="regEmail" placeholder="example@mail.com" required>
+          <span class="icon-left"><i class="fas fa-envelope"></i></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-lock" style="color:#f5c27b;"></i> كلمة المرور <span style="color:#ff4757;">*</span></label>
+        <div class="input-wrapper">
+          <input type="password" id="regPass" placeholder="••••••••" required minlength="6" maxlength="128">
+          <span class="icon-left"><i class="fas fa-lock"></i></span>
+          <span class="icon-right" onclick="togglePassword('regPass', this)"><i class="fas fa-eye"></i></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-users" style="color:#f5c27b;"></i> الدور <span style="color:#ff4757;">*</span></label>
+        <select id="regRole">
+          <option value="client">موكل</option>
+          <option value="lawyer">محامي</option>
+          <option value="trainee">متدرب</option>
+        </select>
+      </div>
+
+      <!-- حقول المحامي -->
+      <div id="lawyerFields" class="hidden sub-fields">
+        <div class="form-group"><label>المدينة</label><input type="text" id="regCity" placeholder="المدينة"></div>
+        <div class="form-group"><label>الدولة</label><input type="text" id="regCountry" placeholder="الدولة"></div>
+        <div class="form-group"><label>سنوات الخبرة</label><input type="number" id="regExp" value="0"></div>
+        <div class="form-group"><label>التخصصات</label><input type="text" id="regSpec" placeholder="جنائي، مدني"></div>
+        <div class="form-group"><label>📄 الشهادة الجامعية</label><input type="file" id="regCert" accept="image/*,application/pdf"></div>
+        <div class="form-group"><label>🪪 البطاقة النقابية</label><input type="file" id="regBarCard" accept="image/*,application/pdf"></div>
+      </div>
+
+      <!-- حقول المتدرب -->
+      <div id="traineeFields" class="hidden sub-fields">
+        <div class="form-group"><label>المدينة (النقابة)</label><input type="text" id="regTraineeCity" placeholder="أدخل مدينتك"></div>
+        <div class="form-group">
+          <label>اختر المحامي المشرف <span style="color:#ff4757;">*</span></label>
+          <select id="regSupervisor">
+            <option value="">-- اختر محامياً --</option>
+          </select>
+        </div>
+        <div class="form-group"><label>📄 الشهادة الجامعية</label><input type="file" id="regTraineeCert" accept="image/*,application/pdf"></div>
+      </div>
+
+      <button type="button" class="btn" onclick="register()"><i class="fas fa-user-plus"></i> تسجيل</button>
+      <div id="regMsg" class="message"></div>
+    </form>
+  </div>
+
+  <div class="extra-links">
+    <a href="/static/about.html"><i class="fas fa-info-circle"></i> من نحن</a>
+<a href="/static/guide.html"><i class="fas fa-book-open"></i> تعليمات الاستخدام</a>
+<a href="/static/help.html"><i class="fas fa-circle-question"></i> المساعدة</a>
+            <a href="/static/privacy.html"><i class="fas fa-shield-halved"></i> سياسة الخصوصية</a>
+    <a href="/static/cookies.html"><i class="fas fa-cookie-bite"></i> ملفات تعريف الارتباط</a>
+  </div>
+</div>
+
+<script>
+  let token = localStorage.getItem('token');
+  let userId = localStorage.getItem('userId');
+  let passwordResetGrant = null;
+
+  // ===== تبديل إظهار/إخفاء كلمة المرور =====
+  function togglePassword(inputId, iconElement) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+      input.type = 'text';
+      iconElement.innerHTML = '<i class="fas fa-eye-slash"></i>';
+    } else {
+      input.type = 'password';
+      iconElement.innerHTML = '<i class="fas fa-eye"></i>';
+    }
+  }
+
+
+  // ===== التنقل في استعادة كلمة المرور =====
+  function showPasswordReset() {
+    passwordResetGrant = null;
+
+    document.getElementById('resetOtp').value = '';
+    document.getElementById('resetNewPassword').value = '';
+    document.getElementById('resetConfirmPassword').value = '';
+
+    document.getElementById('loginForm').classList.add('hidden');
+    document.getElementById('registerForm').classList.add('hidden');
+    document.getElementById('passwordResetForm').classList.remove('hidden');
+    document.querySelector('.tabs').classList.add('hidden');
+
+    document.getElementById('resetEmailStep').classList.remove('hidden');
+    document.getElementById('resetOtpStep').classList.add('hidden');
+    document.getElementById('resetPasswordStep').classList.add('hidden');
+
+    const loginEmail = document.getElementById('loginEmail').value.trim();
+    if (loginEmail) {
+      document.getElementById('resetEmail').value = loginEmail;
+    }
+  }
+
+  function backToLogin() {
+    passwordResetGrant = null;
+
+    document.getElementById('resetOtp').value = '';
+    document.getElementById('resetNewPassword').value = '';
+    document.getElementById('resetConfirmPassword').value = '';
+
+    document.getElementById('passwordResetForm').classList.add('hidden');
+    document.querySelector('.tabs').classList.remove('hidden');
+    switchTab('login');
+  }
+
+  // ===== التبويبات =====
+  function switchTab(t) {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+    if (t === 'login') {
+      document.querySelector('.tabs button:first-child').classList.add('active');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+    } else {
+      document.querySelector('.tabs button:last-child').classList.add('active');
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.remove('hidden');
+      loadLawyers();
+    }
+  }
+
+  // ===== تحميل قائمة المحامين =====
+  async function loadLawyers() {
+    try {
+      const r = await fetch('/public/lawyers');
+      if (r.ok) {
+        const lawyers = await r.json();
+        const sel = document.getElementById('regSupervisor');
+        sel.innerHTML = '<option value="">-- اختر محامياً --</option>';
+        lawyers.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = `${l.name} (${l.city || 'مدينة غير محددة'}) - ${l.specialties || 'عام'}`;
+          sel.appendChild(opt);
+        });
+      }
+    } catch(e) {}
+  }
+
+  document.getElementById('regRole').addEventListener('change', function() {
+    const role = this.value;
+    document.getElementById('lawyerFields').classList.toggle('hidden', role !== 'lawyer');
+    document.getElementById('traineeFields').classList.toggle('hidden', role !== 'trainee');
+    if (role === 'trainee') loadLawyers();
+  });
+
+  // ===== الرسائل =====
+  function showMessage(id, text, type) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'message ' + type;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 5000);
+  }
+
+
+  // ===== وظائف استعادة كلمة المرور =====
+
+  async function requestResetCode() {
+    const email = document.getElementById('resetEmail').value.trim();
+    const button = document.querySelector('#resetEmailStep button');
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showMessage('resetEmailMsg', 'يرجى إدخال بريد إلكتروني صحيح.', 'error');
+      return;
+    }
+
+    button.disabled = true;
+
+    try {
+      const r = await fetch('/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await r.json();
+
+      if (!r.ok) {
+        showMessage('resetEmailMsg', data.detail || 'تعذر إرسال رمز التحقق.', 'error');
+        return;
+      }
+
+      document.getElementById('resetEmailStep').classList.add('hidden');
+      document.getElementById('resetOtpStep').classList.remove('hidden');
+
+      showMessage(
+        'resetOtpMsg',
+        data.message || 'إذا كان البريد مسجلاً لدينا، فستصلك رسالة تحتوي على رمز الاستعادة.',
+        'success'
+      );
+
+    } catch (e) {
+      showMessage('resetEmailMsg', 'حدث خطأ في الاتصال بالخادم.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function verifyResetCode() {
+    const email = document.getElementById('resetEmail').value.trim();
+    const otp = document.getElementById('resetOtp').value.trim();
+    const button = document.querySelector('#resetOtpStep button');
+
+    if (!/^\d{6}$/.test(otp)) {
+      showMessage('resetOtpMsg', 'يرجى إدخال رمز مكوّن من 6 أرقام.', 'error');
+      return;
+    }
+
+    button.disabled = true;
+
+    try {
+      const r = await fetch('/auth/verify-reset-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp })
+      });
+
+      const data = await r.json();
+
+      if (!r.ok) {
+        showMessage('resetOtpMsg', data.detail || 'رمز التحقق غير صحيح أو منتهي الصلاحية.', 'error');
+        return;
+      }
+
+      if (!data.reset_token) {
+        showMessage('resetOtpMsg', 'لم يتم استلام تصريح تغيير كلمة المرور.', 'error');
+        return;
+      }
+
+      passwordResetGrant = data.reset_token;
+
+      document.getElementById('resetOtpStep').classList.add('hidden');
+      document.getElementById('resetPasswordStep').classList.remove('hidden');
+
+    } catch (e) {
+      showMessage('resetOtpMsg', 'حدث خطأ في الاتصال بالخادم.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function submitNewPassword() {
+    const password = document.getElementById('resetNewPassword').value;
+    const confirmation = document.getElementById('resetConfirmPassword').value;
+    const button = document.querySelector('#resetPasswordStep button');
+
+    if (!password || password.length < 6 || password.length > 128) {
+      showMessage('resetPasswordMsg', 'كلمة المرور يجب أن تكون بين 6 و128 حرفاً.', 'error');
+      return;
+    }
+
+    if (password !== confirmation) {
+      showMessage('resetPasswordMsg', 'كلمتا المرور غير متطابقتين.', 'error');
+      return;
+    }
+
+    if (!passwordResetGrant) {
+      showMessage('resetPasswordMsg', 'انتهت جلسة الاستعادة. ابدأ العملية من جديد.', 'error');
+      return;
+    }
+
+    button.disabled = true;
+
+    try {
+      const r = await fetch('/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reset_token: passwordResetGrant,
+          new_password: password
+        })
+      });
+
+      const data = await r.json();
+
+      if (!r.ok) {
+        showMessage('resetPasswordMsg', data.detail || 'تعذر تغيير كلمة المرور.', 'error');
+        return;
+      }
+
+      passwordResetGrant = null;
+
+      document.getElementById('resetNewPassword').value = '';
+      document.getElementById('resetConfirmPassword').value = '';
+      document.getElementById('resetOtp').value = '';
+
+      backToLogin();
+
+      showMessage(
+        'loginMsg',
+        data.message || 'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.',
+        'success'
+      );
+
+    } catch (e) {
+      showMessage('resetPasswordMsg', 'حدث خطأ في الاتصال بالخادم.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ===== تسجيل الدخول =====
+  async function login() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if (!email || !pass) {
+      showMessage('loginMsg', '⚠️ يرجى ملء جميع الحقول', 'error');
+      return;
+    }
+    try {
+      const r = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pass })
+      });
+      const data = await r.json();
+      if (r.ok) {
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('userId', data.user_id);
+        localStorage.setItem('userRole', data.role);
+        if (document.getElementById('rememberMe').checked) {
+          localStorage.setItem('remember', 'true');
+        } else {
+          localStorage.removeItem('remember');
+        }
+        showMessage('loginMsg', '✅ تم الدخول بنجاح', 'success');
+        setTimeout(() => {
+          if (data.role === 'admin') window.location.href = '/admin';
+          else if (data.role === 'lawyer') window.location.href = '/lawyer_dashboard';
+          else if (data.role === 'client') window.location.href = '/client_dashboard';
+          else window.location.href = '/user';
+        }, 800);
+      } else {
+        showMessage('loginMsg', '❌ ' + (data.detail || 'بيانات غير صحيحة'), 'error');
+      }
+    } catch(e) {
+      showMessage('loginMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  // ===== إنشاء حساب =====
+  async function register() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPass').value;
+    const role = document.getElementById('regRole').value;
+    if (!name || !email || !pass) {
+      showMessage('regMsg', '⚠️ يرجى ملء جميع الحقول المطلوبة', 'error');
+      return;
+    }
+    if (pass.length < 6) {
+      showMessage('regMsg', '⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+      return;
+    }
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('email', email);
+    formData.append('password', pass);
+    formData.append('role', role);
+    if (role === 'lawyer') {
+      formData.append('city', document.getElementById('regCity').value || '');
+      formData.append('country', document.getElementById('regCountry').value || '');
+      formData.append('years_experience', document.getElementById('regExp').value || 0);
+      formData.append('specialties', document.getElementById('regSpec').value || '');
+      const cert = document.getElementById('regCert').files[0];
+      const bar = document.getElementById('regBarCard').files[0];
+      if (cert) formData.append('university_cert', cert);
+      if (bar) formData.append('bar_card', bar);
+    }
+    if (role === 'trainee') {
+      const city = document.getElementById('regTraineeCity').value || '';
+      const supervisor = document.getElementById('regSupervisor').value || '';
+      if (!supervisor) {
+        showMessage('regMsg', '⚠️ يرجى اختيار المحامي المشرف', 'error');
+        return;
+      }
+      formData.append('trainee_city', city);
+      formData.append('supervisor_id', supervisor);
+      const cert = document.getElementById('regTraineeCert').files[0];
+      if (cert) formData.append('university_cert', cert);
+    }
+    try {
+      const r = await fetch('/auth/register', { method: 'POST', body: formData });
+      const data = await r.json();
+      if (r.ok) {
+        showMessage('regMsg', '✅ تم التسجيل بنجاح! ينتظر التفعيل.', 'success');
+        document.getElementById('regName').value = '';
+        document.getElementById('regEmail').value = '';
+        document.getElementById('regPass').value = '';
+        document.querySelectorAll('#registerForm input:not([type="file"])').forEach(el => el.value = '');
+        setTimeout(() => switchTab('login'), 1500);
+      } else {
+        showMessage('regMsg', '❌ ' + (data.detail || 'حدث خطأ'), 'error');
+      }
+    } catch(e) {
+      showMessage('regMsg', '❌ خطأ في الاتصال', 'error');
+    }
+  }
+
+  // ===== تذكر الجلسة =====
+  if (token) {
+    const role = localStorage.getItem('userRole');
+    if (role === 'admin') window.location.href = '/admin';
+    else if (role === 'lawyer') window.location.href = '/lawyer_dashboard';
+    else if (role === 'client') window.location.href = '/client_dashboard';
+    else window.location.href = '/user';
+  }
+</script>
+
+<style>
+#legalnet-cookie-notice{
+ position:fixed;bottom:14px;left:14px;right:14px;z-index:99999;
+ max-width:850px;margin:auto;padding:16px 20px;
+ background:#14283b;border:1px solid #f5c27b66;border-radius:14px;
+ color:#e5edf5;box-shadow:0 8px 30px #0008;
+ font-family:Arial,sans-serif;line-height:1.7;
+}
+#legalnet-cookie-notice a{color:#f5c27b}
+#legalnet-cookie-notice button{
+ background:#f5c27b;color:#0a1628;border:0;border-radius:8px;
+ padding:8px 20px;font-weight:bold;cursor:pointer;margin-top:10px;
+}
+</style>
+<div id="legalnet-cookie-notice" hidden>
+ <div>
+ نستخدم تقنيات التخزين المحلي الضرورية لتشغيل المنصة والمحافظة على وظائف الحساب والمحفظة.
+ يمكنك معرفة التفاصيل من
+ <a href="/static/cookies.html">سياسة ملفات تعريف الارتباط</a>.
+ </div>
+ <button type="button" id="legalnet-cookie-close">إغلاق</button>
+</div>
+<script>
+(function(){
+ const notice=document.getElementById('legalnet-cookie-notice');
+ if(!notice)return;
+ try{
+   if(!sessionStorage.getItem('legalnet_cookie_notice_closed'))
+     notice.hidden=false;
+   document.getElementById('legalnet-cookie-close').addEventListener('click',function(){
+     sessionStorage.setItem('legalnet_cookie_notice_closed','1');
+     notice.hidden=true;
+   });
+ }catch(e){
+   notice.hidden=false;
+   document.getElementById('legalnet-cookie-close').addEventListener('click',function(){
+     notice.hidden=true;
+   });
+ }
+})();
+</script>
+
+</body>
+</html>
