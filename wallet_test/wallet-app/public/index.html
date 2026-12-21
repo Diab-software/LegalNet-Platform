@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#0a1628">
   <title>محفظتي المستقلة</title>
   <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/wallet/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/wallet/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/wallet/icons/icon-192.png">
 </head>
 <body>
   <header class="topbar">
@@ -293,5 +296,15 @@
   </footer>
 
   <script src="app.js?v=20261221-1"></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/wallet/sw.js", {
+      scope: "/wallet/"
+    }).catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
