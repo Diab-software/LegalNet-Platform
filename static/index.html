@@ -329,6 +329,69 @@
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 10px; }
     ::-webkit-scrollbar-thumb { background: #f5c27b; border-radius: 10px; }
+    #publicStats {
+      margin: -12px 0 28px;
+      direction: rtl;
+    }
+    .stats-heading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stats-heading h2 {
+      color: #f5c27b;
+      font-size: 17px;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .stats-heading span {
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, transparent, #f5c27b88);
+    }
+    .stats-heading span:last-child {
+      background: linear-gradient(90deg, #f5c27b88, transparent);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+    .stat-card {
+      min-width: 0;
+      padding: 15px 8px;
+      border: 1px solid #f5c27b45;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #1a3045, #102238);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 5px 15px #0002;
+    }
+    .stat-card i {
+      color: #f5c27b;
+      font-size: 19px;
+    }
+    .stat-card strong {
+      color: #fff;
+      font-size: 25px;
+      line-height: 1.2;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-card span {
+      color: #b9c9d8;
+      font-size: 12px;
+      text-align: center;
+    }
+    @media (max-width: 380px) {
+      .stat-card { padding: 12px 5px; }
+      .stat-card strong { font-size: 21px; }
+      .stat-card span { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -337,6 +400,36 @@
     <h1><i class="fas fa-gavel" style="color:#f5c27b;"></i> LegalNet</h1>
     <p>المنصة القانونية المتكاملة</p>
   </div>
+
+  <section id="publicStats" aria-label="إحصائيات LegalNet">
+    <div class="stats-heading">
+      <span></span>
+      <h2>LegalNet بالأرقام</h2>
+      <span></span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <i class="fas fa-users"></i>
+        <strong id="statAccounts">—</strong>
+        <span>الحسابات المسجلة</span>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-eye"></i>
+        <strong id="statVisits">—</strong>
+        <span>إجمالي الزيارات</span>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-user-check"></i>
+        <strong id="statUnique">—</strong>
+        <span>الزوار الفريدون</span>
+      </div>
+      <div class="stat-card">
+        <i class="fas fa-chart-line"></i>
+        <strong id="statToday">—</strong>
+        <span>زيارات اليوم</span>
+      </div>
+    </div>
+  </section>
 
   <div class="tabs">
     <button class="active" onclick="switchTab('login')">
@@ -893,6 +986,48 @@
 })();
 </script>
 
+<script>
+(async function loadPublicStats() {
+  const fields = {
+    accounts: "statAccounts",
+    visits: "statVisits",
+    unique_visitors: "statUnique",
+    visits_today: "statToday"
+  };
+
+  async function refreshStats() {
+    try {
+      const response = await fetch("/api/public/stats", {
+        cache: "no-store"
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+
+      for (const [key, id] of Object.entries(fields)) {
+        const element = document.getElementById(id);
+        if (element && Number.isFinite(Number(data[key]))) {
+          element.textContent = Number(data[key]).toLocaleString("ar");
+        }
+      }
+    } catch (error) {
+      console.warn("LegalNet public stats:", error);
+    }
+  }
+
+  try {
+    await fetch("/api/public/track-visit", {
+      method: "POST",
+      cache: "no-store"
+    });
+  } catch (error) {
+    console.warn("LegalNet visit tracking:", error);
+  }
+
+  await refreshStats();
+  setInterval(refreshStats, 60000);
+})();
+</script>
 
 <script>
 if ("serviceWorker" in navigator) {

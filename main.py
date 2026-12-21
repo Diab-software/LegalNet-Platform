@@ -5,6 +5,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import text, create_engine, Column, Integer, String, Enum, DateTime, ForeignKey, Text, func, extract, UniqueConstraint, CheckConstraint
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session, relationship
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from pydantic import BaseModel
 import enum, datetime, uuid, os, shutil, warnings, secrets, hmac, hashlib, smtplib
 import json
@@ -489,6 +490,20 @@ class Notification(Base):
     title = Column(String)
     content = Column(Text)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
+
+
+class SiteVisitor(Base):
+    __tablename__ = "site_visitors"
+    visitor_hash = Column(String, primary_key=True)
+    first_seen = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.datetime.now(timezone.utc))
+
+
+class SiteVisit(Base):
+    __tablename__ = "site_visits"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    visitor_hash = Column(String, nullable=False, index=True)
+    visit_key = Column(String, nullable=False, unique=True, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.datetime.now(timezone.utc))
 
 class UserDocument(Base):
     __tablename__ = "user_documents"
@@ -1337,6 +1352,108 @@ async def service_worker():
 @app.get("/")
 async def root(): return FileResponse("static/index.html")
 
+
+@app.post("/api/public/track-visit")
+def track_public_visit(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    visitor_id = request.cookies.get("legalnet_visitor")
+    visit_id = request.cookies.get("legalnet_visit")
+
+    if not visitor_id or len(visitor_id) > 128:
+        visitor_id = secrets.token_urlsafe(32)
+
+    if not visit_id or len(visit_id) > 128:
+        visit_id = secrets.token_urlsafe(32)
+
+    visitor_hash = hmac.new(
+        SECRET_KEY.encode(), visitor_id.encode(), hashlib.sha256
+    ).hexdigest()
+
+    visit_hash = hmac.new(
+        SECRET_KEY.encode(), visit_id.encode(), hashlib.sha256
+    ).hexdigest()
+
+    try:
+        visitor_result = db.execute(
+            pg_insert(SiteVisitor)
+            .values(visitor_hash=visitor_hash)
+            .on_conflict_do_nothing(
+                index_elements=[SiteVisitor.visitor_hash]
+            )
+        )
+
+        db.execute(
+            pg_insert(SiteVisit)
+            .values(
+                visitor_hash=visitor_hash,
+                visit_key=visit_hash
+            )
+            .on_conflict_do_nothing(
+                index_elements=[SiteVisit.visit_key]
+            )
+        )
+
+        if visitor_result.rowcount == 1:
+            db.add(Notification(
+                title="👁️ زائر جديد",
+                content="تم تسجيل زائر جديد على الصفحة الرئيسية."
+            ))
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        warnings.warn("تعذر تسجيل زيارة الموقع")
+        raise HTTPException(503, "تعذر تسجيل الزيارة مؤقتاً")
+
+    secure_cookie = request.headers.get(
+        "x-forwarded-proto", request.url.scheme
+    ).split(",")[0].strip().lower() == "https"
+
+    response.set_cookie(
+        "legalnet_visitor",
+        visitor_id,
+        max_age=31536000,
+        httponly=True,
+        secure=secure_cookie,
+        samesite="lax",
+        path="/"
+    )
+
+    response.set_cookie(
+        "legalnet_visit",
+        visit_id,
+        httponly=True,
+        secure=secure_cookie,
+        samesite="lax",
+        path="/"
+    )
+
+    return {"ok": True}
+
+
+@app.get("/api/public/stats")
+def public_site_stats(db: Session = Depends(get_db)):
+    today_start = datetime.datetime.now(timezone.utc).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+
+    accounts = db.query(User).filter(
+        User.role != UserRole.ADMIN
+    ).count()
+
+    return {
+        "accounts": accounts,
+        "visits": db.query(SiteVisit).count(),
+        "unique_visitors": db.query(SiteVisitor).count(),
+        "visits_today": db.query(SiteVisit).filter(
+            SiteVisit.created_at >= today_start
+        ).count()
+    }
+
 @app.get("/admin")
 async def admin_page(): return FileResponse("static/admin.html")
 
@@ -1595,6 +1712,16 @@ async def register(
                     warnings.warn(
                         f"تعذر إرسال إشعار التسجيل إلى المشرف رقم {admin.id}"
                     )
+
+        try:
+            db.add(Notification(
+                title="📝 تسجيل حساب جديد",
+                content=f"تم تسجيل حساب جديد باسم {name} ونوع الحساب {role}."
+            ))
+            db.commit()
+        except Exception:
+            db.rollback()
+            warnings.warn("تعذر حفظ إشعار التسجيل في سجل الإدارة")
 
         return {
             "msg": "تم التسجيل بنجاح، ينتظر التفعيل من المشرف",
