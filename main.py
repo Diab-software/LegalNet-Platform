@@ -1323,6 +1323,17 @@ def send_notification_to_user(user_id, title, content, db=None):
 # ============================================================
 # 8. نقاط الصفحات (Frontend)
 # ============================================================
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse(
+        "static/sw.js",
+        media_type="application/javascript",
+        headers={
+            "Service-Worker-Allowed": "/",
+            "Cache-Control": "no-cache"
+        }
+    )
+
 @app.get("/")
 async def root(): return FileResponse("static/index.html")
 
