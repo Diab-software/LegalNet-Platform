@@ -393,8 +393,134 @@
       .stat-card span { font-size: 11px; }
     }
   </style>
+
+<style id="legalnet-modern-home">
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 42px 18px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(245,194,123,.13), transparent 55%),
+      linear-gradient(145deg,#081321,#10263a 55%,#0a1628);
+  }
+
+  .container {
+    max-width: 780px;
+    padding: 34px;
+    margin: 0 auto 35px;
+    border-radius: 28px;
+    background: rgba(16,35,53,.88);
+    border: 1px solid rgba(245,194,123,.17);
+    box-shadow: 0 25px 70px rgba(0,0,0,.35);
+  }
+
+  .legalnet-hero {
+    width: 100%;
+    max-width: 900px;
+    text-align: center;
+    padding: 28px 20px 34px;
+    margin: 0 auto;
+    color: #fff;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 18px;
+    border: 1px solid rgba(245,194,123,.35);
+    border-radius: 30px;
+    color: #f5c27b;
+    background: rgba(245,194,123,.08);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+
+  .legalnet-hero h2 {
+    font-size: clamp(27px,5vw,43px);
+    font-weight: 900;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .legalnet-hero h2 span { color: #f5c27b; }
+
+  .legalnet-hero > p {
+    max-width: 690px;
+    margin: 0 auto;
+    color: #b9c9d8;
+    font-size: 17px;
+    line-height: 2;
+  }
+
+  .hero-features {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 14px;
+    max-width: 720px;
+    margin: 28px auto 0;
+  }
+
+  .hero-features > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 17px 10px;
+    border-radius: 17px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .hero-features i {
+    color: #f5c27b;
+    font-size: 23px;
+    margin-bottom: 3px;
+  }
+
+  .hero-features strong { color: #fff; font-size: 16px; }
+  .hero-features span { color: #91a7ba; font-size: 13px; }
+
+  .logo { margin-bottom: 25px; }
+  .logo h1 { font-size: 34px; }
+
+  .tabs { max-width: 520px; margin-right: auto; margin-left: auto; }
+  #loginForm, #registerForm, #passwordResetForm {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+
+  .extra-links { gap: 16px; }
+
+  @media(max-width:600px) {
+    body { padding: 18px 12px; }
+    .legalnet-hero { padding: 20px 5px 25px; }
+    .legalnet-hero > p { font-size: 15px; }
+    .hero-features { gap: 8px; }
+    .hero-features > div { padding: 13px 5px; }
+    .hero-features strong { font-size: 14px; }
+    .hero-features span { font-size: 11px; }
+    .container { padding: 24px 17px; border-radius: 22px; }
+  }
+</style>
+
 </head>
 <body>
+
+<div class="legalnet-hero">
+  <div class="hero-badge"><i class="fas fa-scale-balanced"></i> بوابتك إلى الخدمات القانونية الرقمية</div>
+  <h2>العدالة أقرب إليك مع <span>LegalNet</span></h2>
+  <p>منصة رقمية تجمع الموكلين والمحامين والمتدربين في بيئة قانونية منظمة، لتسهيل الوصول إلى الخدمات القانونية وإدارة الاستشارات ومتابعة الإجراءات.</p>
+  <div class="hero-features">
+    <div><i class="fas fa-user-tie"></i><strong>محامون</strong><span>تواصل مع المختصين</span></div>
+    <div><i class="fas fa-comments"></i><strong>استشارات</strong><span>تابع طلباتك بسهولة</span></div>
+    <div><i class="fas fa-laptop-file"></i><strong>إدارة رقمية</strong><span>خدمات في مكان واحد</span></div>
+  </div>
+</div>
+
 <div class="container" id="authContainer">
   <div class="logo">
     <h1><i class="fas fa-gavel" style="color:#f5c27b;"></i> LegalNet</h1>

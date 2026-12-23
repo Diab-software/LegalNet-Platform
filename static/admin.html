@@ -254,32 +254,865 @@
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 8px; }
     ::-webkit-scrollbar-thumb { background: #f5c27b; border-radius: 8px; }
-  </style>
+
+
+/* ===== LEGALNET ADMIN V2 DESIGN ===== */
+:root {
+  --navy:#102744;
+  --navy2:#173859;
+  --gold:#e9ad50;
+  --gold2:#f8cc82;
+  --text:#172b45;
+  --muted:#718096;
+  --bg:#f3f5fa;
+  --white:#fff;
+  --line:#e8edf4;
+  --green:#16a47a;
+  --orange:#e99a35;
+  --blue:#347fd1;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  padding:0 !important;
+  min-height:100vh;
+  background:var(--bg) !important;
+  color:var(--text);
+}
+
+.dashboard-wrapper {
+  width:100%;
+  min-height:100vh;
+  max-width:1700px;
+  margin:auto;
+  display:grid;
+  grid-template-columns:235px minmax(0,1fr);
+  grid-template-areas:"sidebar main";
+  direction:rtl;
+}
+
+.sidebar {
+  grid-area:sidebar;
+  background:linear-gradient(180deg,#102744,#0b1d34);
+  color:white;
+  min-height:100vh;
+  padding:25px 15px;
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+  z-index:20;
+}
+
+.brand {
+  text-align:center;
+  padding:5px 0 25px;
+  border-bottom:1px solid #ffffff18;
+}
+
+.brand-icon {
+  font-size:43px;
+  color:var(--gold);
+  margin-bottom:5px;
+}
+
+.brand h1 {
+  font-size:27px;
+  font-weight:900;
+  color:var(--gold2);
+}
+
+.brand p {
+  font-size:12px;
+  color:#bdc9d8;
+  margin-top:4px;
+}
+
+.profile {
+  text-align:center;
+  padding:24px 5px;
+}
+
+.profile-avatar {
+  width:65px;
+  height:65px;
+  border-radius:50%;
+  margin:0 auto 10px;
+  background:linear-gradient(145deg,#f9d99f,#d99b3d);
+  display:grid;
+  place-items:center;
+  color:var(--navy);
+  font-size:27px;
+  border:3px solid #ffffff35;
+}
+
+.profile .welcome {
+  font-size:12px;
+  color:#aebed0;
+}
+
+.profile .client-name {
+  font-size:16px;
+  font-weight:800;
+  margin-top:4px;
+  color:#fff;
+}
+
+.tabs {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  margin:0;
+}
+
+.tabs button {
+  width:100%;
+  min-height:47px;
+  flex:initial;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:#d2dce8;
+  padding:11px 12px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-align:right;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  transition:.2s;
+  white-space:normal;
+}
+
+.tabs button .icon {
+  width:23px;
+  min-width:23px;
+  text-align:center;
+  font-size:16px;
+}
+
+.tabs button:hover {
+  background:#ffffff12;
+  color:var(--gold2);
+}
+
+.tabs button.active {
+  background:linear-gradient(100deg,#f8d18e,#e9ad50);
+  color:#172b45;
+  box-shadow:0 5px 16px #e9ad5030;
+}
+
+.sidebar-bottom {
+  margin-top:auto;
+  padding-top:20px;
+}
+
+.sidebar-note {
+  border:1px solid #ffffff30;
+  border-radius:14px;
+  padding:15px 10px;
+  text-align:center;
+  color:#d6e0ec;
+  font-size:12px;
+  line-height:1.8;
+}
+
+.btn-logout {
+  margin-top:13px;
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid #ffffff35;
+  background:#ffffff08;
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:9px;
+}
+
+.btn-logout:hover {
+  background:#ffffff18;
+  transform:none;
+}
+
+.main-area {
+  grid-area:main;
+  min-width:0;
+  padding:25px 30px 45px;
+}
+
+.topbar {
+  min-height:60px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:22px;
+}
+
+.topbar-title h2 {
+  font-size:21px;
+  font-weight:900;
+  color:var(--navy);
+}
+
+.topbar-title p {
+  font-size:12px;
+  color:var(--muted);
+  margin-top:3px;
+}
+
+.topbar-user {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:var(--navy);
+  font-weight:700;
+}
+
+.topbar-user > i {
+  font-size:20px;
+  color:#a5afbd;
+}
+
+.mobile-logout {
+  display:none;
+  border:0;
+  border-radius:9px;
+  padding:9px 12px;
+  background:#ffeded;
+  color:#c33f4c;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.hero {
+  min-height:190px;
+  border-radius:20px;
+  padding:30px 38px;
+  display:flex;
+  align-items:center;
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(105deg,#102744,#1d4268 70%,#102744);
+  color:white;
+  margin-bottom:23px;
+}
+
+.hero:before {
+  content:"⚖";
+  position:absolute;
+  left:7%;
+  top:5px;
+  font-size:145px;
+  color:#f2c477;
+  opacity:.13;
+  transform:rotate(-9deg);
+}
+
+.hero-content {
+  position:relative;
+  z-index:2;
+  max-width:700px;
+}
+
+.hero h1 {
+  font-size:29px;
+  font-weight:900;
+  margin-bottom:10px;
+  line-height:1.5;
+}
+
+.hero h1 span {
+  color:var(--gold2);
+}
+
+.hero p {
+  font-size:14px;
+  color:#d6e2ef;
+  line-height:1.9;
+}
+
+.tab-content {
+  display:none;
+  animation:fadeSlideUp .25s ease;
+  min-width:0;
+}
+
+.tab-content.active {
+  display:block;
+}
+
+@keyframes fadeSlideUp {
+  from {opacity:0;transform:translateY(7px)}
+  to {opacity:1;transform:none}
+}
+
+/* بطاقات ومحتويات الإدارة */
+.tab-content > .table-wrap,
+.tab-content > .charts-grid,
+.tab-content > .chart-card,
+.tab-content > .wallet-section,
+.tab-content > .wallet-alert,
+.tab-content > .wallet-stats,
+.tab-content > .wallet-heading,
+.tab-content > .flex-row,
+.tab-content > .form-group {
+  margin-bottom:18px;
+}
+
+.table-wrap {
+  overflow-x:auto;
+  background:#fff !important;
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:10px;
+  box-shadow:0 4px 16px #18345408;
+}
+
+table {
+  width:100%;
+  border-collapse:collapse;
+  color:var(--text) !important;
+  font-size:13px;
+  min-width:600px;
+}
+
+th {
+  text-align:right;
+  padding:13px 12px;
+  border-bottom:2px solid #e8edf4 !important;
+  color:var(--navy) !important;
+  background:#f7f9fc;
+  font-weight:900;
+  white-space:nowrap;
+}
+
+td {
+  padding:12px;
+  border-bottom:1px solid var(--line) !important;
+  color:var(--text);
+  vertical-align:middle;
+}
+
+tr:hover td {
+  background:#f8fafc !important;
+}
+
+.stats-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:15px;
+  margin-bottom:22px;
+}
+
+.stat-item {
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:16px;
+  padding:20px 15px;
+  text-align:center;
+  box-shadow:0 4px 16px #18345408;
+}
+
+.stat-item:hover {
+  transform:translateY(-3px);
+  border-color:#e5c58f !important;
+}
+
+.stat-item h3 {
+  color:var(--navy) !important;
+  font-size:27px;
+  font-weight:900;
+}
+
+.stat-item p {
+  color:var(--muted) !important;
+  font-size:13px;
+  margin-top:5px;
+}
+
+.chart-card {
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:17px;
+  padding:20px;
+  box-shadow:0 5px 20px #18345408;
+  min-width:0;
+}
+
+.chart-card h3 {
+  color:var(--navy) !important;
+  font-size:17px;
+  margin-bottom:15px;
+}
+
+.charts-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:17px;
+}
+
+.form-group {
+  margin-bottom:16px;
+}
+
+.form-group label {
+  display:block;
+  color:#344963 !important;
+  font-size:14px;
+  font-weight:800;
+  margin-bottom:7px;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width:100%;
+  padding:12px 14px;
+  border:1px solid #dfe5ed !important;
+  border-radius:11px;
+  background:#f9fafc !important;
+  color:var(--text) !important;
+  font-size:14px;
+  outline:none;
+  transition:.2s;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color:#dba64e !important;
+  box-shadow:0 0 0 3px #e9ad501a;
+  background:#fff !important;
+}
+
+.form-group input[type="checkbox"] {
+  width:auto;
+}
+
+.btn-primary {
+  border:0;
+  border-radius:11px;
+  padding:11px 20px;
+  background:linear-gradient(110deg,#f4ca83,#e8ad51) !important;
+  color:#172b45 !important;
+  font-weight:900;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.btn-primary:hover {
+  transform:translateY(-1px);
+  box-shadow:0 5px 15px #e9ad5030;
+}
+
+.btn-sm {
+  padding:6px 11px;
+  border:0;
+  border-radius:8px;
+  font-weight:800;
+  font-size:12px;
+  cursor:pointer;
+  margin:2px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
+.badge {
+  padding:5px 12px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:800;
+  display:inline-block;
+}
+
+.message {
+  padding:12px;
+  border-radius:10px;
+  margin-top:12px;
+  font-weight:700;
+  display:none;
+}
+
+.message.success {
+  display:block;
+  background:#e3f7ed;
+  color:#137b58;
+  border:1px solid #c9efdc;
+}
+
+.message.error {
+  display:block;
+  background:#ffeded;
+  color:#c33f4c;
+  border:1px solid #f5d0d0;
+}
+
+/* محفظة المنصة وشبكات الدفع والبريد */
+.wallet-heading h2,
+.wallet-section-heading h3 {
+  color:var(--navy) !important;
+}
+
+.wallet-heading p,
+.wallet-section-heading p {
+  color:var(--muted) !important;
+}
+
+.wallet-currency {
+  color:#a36c1d !important;
+  background:#fff4df !important;
+  border:1px solid #f1d9ad !important;
+}
+
+.wallet-alert {
+  background:#fff8e9 !important;
+  border:1px solid #f2dfba !important;
+  color:#9a681f !important;
+}
+
+.wallet-alert p {
+  color:#65758a !important;
+}
+
+.wallet-section {
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  box-shadow:0 4px 16px #18345408;
+}
+
+.wallet-stat {
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+}
+
+.wallet-stat.wallet-main {
+  background:#fff8e9 !important;
+  border-color:#f0d7a8 !important;
+}
+
+.wallet-stat p,
+.wallet-stat small {
+  color:var(--muted) !important;
+}
+
+.wallet-stat h3 {
+  color:var(--navy) !important;
+}
+
+.wallet-chart-placeholder {
+  background:#f8fafc !important;
+  border-color:#dfe5ed !important;
+  color:var(--muted) !important;
+}
+
+.wallet-chart-placeholder i {
+  color:var(--gold) !important;
+}
+
+.wallet-empty {
+  color:var(--muted) !important;
+}
+
+.wallet-refresh,
+.wallet-disabled-btn {
+  cursor:pointer;
+  color:var(--navy) !important;
+  background:#f5f7fa !important;
+  border:1px solid var(--line) !important;
+}
+
+.wallet-disabled-btn {
+  color:#a36c1d !important;
+}
+
+#legalNetWalletFrame {
+  display:block;
+  width:100%;
+  max-width:100%;
+}
+
+#feeInput {
+  background:#fff !important;
+  color:var(--text) !important;
+  border:1px solid var(--line) !important;
+}
+
+#tabUsers h3 {
+  color:var(--navy);
+  margin:15px 0;
+}
+
+#tabUsers p {
+  color:var(--muted) !important;
+  line-height:1.8;
+}
+
+button:disabled {
+  opacity:.55;
+  cursor:not-allowed;
+}
+
+@media(max-width:1050px) {
+  .dashboard-wrapper {
+    grid-template-columns:205px minmax(0,1fr);
+  }
+  .main-area {
+    padding:20px;
+  }
+}
+
+@media(max-width:760px) {
+  .dashboard-wrapper {
+    display:flex;
+    flex-direction:column;
+  }
+
+  .sidebar {
+    position:relative;
+    width:100%;
+    height:auto;
+    min-height:0;
+    padding:12px;
+    overflow:visible;
+  }
+
+  .brand {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:3px 0 10px;
+  }
+
+  .brand-icon {
+    font-size:27px;
+    margin:0;
+  }
+
+  .brand h1 {
+    font-size:21px;
+  }
+
+  .brand p,
+  .profile {
+    display:none;
+  }
+
+  .tabs {
+    flex-direction:row;
+    overflow-x:auto;
+    gap:6px;
+    padding:8px 0 3px;
+    scrollbar-width:thin;
+  }
+
+  .tabs button {
+    width:auto;
+    min-width:max-content;
+    min-height:42px;
+    flex:0 0 auto;
+    padding:9px 12px;
+    font-size:12px;
+  }
+
+  .sidebar-bottom {
+    display:none;
+  }
+
+  .mobile-logout {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .main-area {
+    width:100%;
+    padding:15px;
+  }
+
+  .topbar {
+    min-height:45px;
+    margin-bottom:14px;
+  }
+
+  .topbar-title h2 {
+    font-size:18px;
+  }
+
+  .topbar-user {
+    gap:7px;
+    font-size:12px;
+  }
+
+  .hero {
+    min-height:160px;
+    padding:23px 20px;
+  }
+
+  .hero h1 {
+    font-size:23px;
+  }
+
+  .hero p {
+    font-size:13px;
+  }
+
+  .hero:before {
+    font-size:105px;
+  }
+
+  .charts-grid {
+    grid-template-columns:1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .wallet-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .wallet-section {
+    padding:13px;
+  }
+}
+
+@media(max-width:430px) {
+  .main-area {
+    padding:11px;
+  }
+
+  .hero h1 {
+    font-size:20px;
+  }
+
+  .stats-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .stat-item {
+    padding:14px 8px;
+  }
+
+  .stat-item h3 {
+    font-size:23px;
+  }
+
+  .wallet-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .wallet-stat {
+    padding:13px;
+  }
+
+  .wallet-stat h3 {
+    font-size:19px;
+  }
+
+  .flex-row {
+    align-items:stretch;
+  }
+
+  .flex-row > * {
+    min-width:0;
+  }
+}
+
+</style>
 </head>
+
 <body>
+<div class="dashboard-wrapper" id="LEGALNET_ADMIN_V2">
 
-<div class="glass-card">
-  <div class="header">
-    <div><h1><i class="fas fa-gavel" style="color:#f5c27b;"></i> LegalNet</h1><p>مرحباً، <span id="adminName">المشرف</span></p></div>
-    <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
-  </div>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fas fa-scale-balanced"></i></div>
+      <div>
+        <h1>LegalNet</h1>
+        <p>إدارة المنصة والخدمات القانونية</p>
+      </div>
+    </div>
 
-  <div class="tabs" id="adminTabs">
-    <button class="active" data-tab="tabStats"><span class="icon">📊</span> الإحصائيات</button>
-    <button data-tab="tabUsers"><span class="icon">👥</span> المستخدمين</button>
-    <button data-tab="tabSpecialties"><span class="icon">📂</span> التخصصات</button>
-    <button data-tab="tabComplaints"><span class="icon">📩</span> الشكاوى</button>
-    <button data-tab="tabNotifications"><span class="icon">📢</span> الإشعارات</button>
-    <button data-tab="tabActivity"><span class="icon">📋</span> النشاط</button>
-    <button data-tab="tabAnalytics"><span class="icon">📈</span> التحليلات</button>
-    <button data-tab="tabPayments"><span class="icon">💰</span> المدفوعات</button>
-    <button data-tab="tabPlatformWallet"><span class="icon">💎</span> محفظة المنصة</button>
-    <button data-tab="tabPaymentNetworks"><span class="icon">🌐</span> شبكات الدفع</button>
-    <button data-tab="tabEmailSettings"><span class="icon">📧</span> إعدادات البريد</button>
-    <button data-tab="tabAudit"><span class="icon">📄</span> تدقيق الحسابات</button>
-  </div>
+    <div class="profile">
+      <div class="profile-avatar">
+        <i class="fas fa-user-shield"></i>
+      </div>
+      <div class="welcome">مرحباً بك</div>
+      <div class="client-name" id="adminName">المشرف</div>
+    </div>
 
-  <!-- المحتوى -->
+    <nav class="tabs" id="adminTabs">
+<button class="active" data-tab="tabStats"><span class="icon"><i class="fas fa-chart-pie"></i></span> الإحصائيات</button>
+<button data-tab="tabUsers"><span class="icon"><i class="fas fa-users"></i></span> المستخدمين</button>
+<button data-tab="tabSpecialties"><span class="icon"><i class="fas fa-folder-open"></i></span> التخصصات</button>
+<button data-tab="tabComplaints"><span class="icon"><i class="fas fa-triangle-exclamation"></i></span> الشكاوى</button>
+<button data-tab="tabNotifications"><span class="icon"><i class="fas fa-bullhorn"></i></span> الإشعارات</button>
+<button data-tab="tabActivity"><span class="icon"><i class="fas fa-clock-rotate-left"></i></span> النشاط</button>
+<button data-tab="tabAnalytics"><span class="icon"><i class="fas fa-chart-line"></i></span> التحليلات</button>
+<button data-tab="tabPayments"><span class="icon"><i class="fas fa-money-bill-wave"></i></span> المدفوعات</button>
+<button data-tab="tabPlatformWallet"><span class="icon"><i class="fas fa-wallet"></i></span> محفظة المنصة</button>
+<button data-tab="tabPaymentNetworks"><span class="icon"><i class="fas fa-network-wired"></i></span> شبكات الدفع</button>
+<button data-tab="tabEmailSettings"><span class="icon"><i class="fas fa-envelope"></i></span> إعدادات البريد</button>
+<button data-tab="tabAudit"><span class="icon"><i class="fas fa-file-circle-check"></i></span> تدقيق الحسابات</button>
+</nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-note">
+        <i class="fas fa-shield-halved"></i><br>
+        لوحة الإدارة المركزية لمنصة LegalNet
+      </div>
+      <button class="btn-logout" onclick="logout()">
+        <i class="fas fa-right-from-bracket"></i>
+        تسجيل الخروج
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2>لوحة تحكم المدير</h2>
+        <p>إدارة المستخدمين والخدمات والمدفوعات وإعدادات المنصة</p>
+      </div>
+      <div class="topbar-user">
+        <i class="fas fa-user-shield"></i>
+        <span>حساب المدير</span>
+        <button class="mobile-logout" onclick="logout()">
+          <i class="fas fa-right-from-bracket"></i> خروج
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-content">
+        <h1>مرحباً بك في <span>LegalNet</span></h1>
+        <p>
+          مركز التحكم الإداري لمتابعة المستخدمين والخدمات القانونية
+          والإحصائيات والمدفوعات وتشغيل المنصة.
+        </p>
+      </div>
+    </section>
+
+    <!-- المحتوى -->
+
   <div id="tabStats" class="tab-content active"><div class="stats-grid" id="statsContainer"></div></div>
 
   <div id="tabUsers" class="tab-content">
@@ -623,8 +1456,9 @@
     </div>
     <div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>نوع المستند</th><th>اسم الملف</th><th>تاريخ الرفع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="auditTable"></tbody></table></div>
   </div>
-</div>
 
+  </main>
+</div>
 <script>
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
