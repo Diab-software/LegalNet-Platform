@@ -1071,6 +1071,7 @@ button:disabled {
 <button data-tab="tabPlatformWallet"><span class="icon"><i class="fas fa-wallet"></i></span> محفظة المنصة</button>
 <button data-tab="tabPaymentNetworks"><span class="icon"><i class="fas fa-network-wired"></i></span> شبكات الدفع</button>
 <button data-tab="tabEmailSettings"><span class="icon"><i class="fas fa-envelope"></i></span> إعدادات البريد</button>
+<button data-tab="tabAgreements"><span class="icon"><i class="fas fa-file-contract"></i></span> اتفاقية المستخدم</button>
 <button data-tab="tabAudit"><span class="icon"><i class="fas fa-file-circle-check"></i></span> تدقيق الحسابات</button>
 </nav>
 
@@ -1449,6 +1450,43 @@ button:disabled {
     </div>
   </div>
 
+  <div id="tabAgreements" class="tab-content">
+    <div class="table-wrap" style="padding:20px;">
+      <h3>إدارة إصدارات اتفاقية المستخدم</h3>
+      <p style="color:#cbd5e1;line-height:1.8;">
+        أنشئ إصداراً جديداً، ثم راجع نص الاتفاقية واحفظه في
+        static/agreement.html قبل اعتماد الإصدار.
+        الاعتماد يثبت بصمة النص الحالية، وأي تغيير لاحق يتطلب إصداراً جديداً.
+      </p>
+      <div class="flex-row" style="align-items:end;gap:12px;flex-wrap:wrap;">
+        <div class="form-group" style="min-width:180px;">
+          <label for="newAgreementVersion">رقم الإصدار</label>
+          <input id="newAgreementVersion" type="text" placeholder="مثال: 1.1">
+        </div>
+        <button class="btn-primary" onclick="createAgreementVersion()">إنشاء إصدار</button>
+        <button class="btn-primary" onclick="loadAgreements()">تحديث القائمة</button>
+      </div>
+      <div id="agreementsMessage" class="message"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الإصدار</th>
+              <th>الحالة</th>
+              <th>تاريخ الإنشاء</th>
+              <th>تاريخ الاعتماد</th>
+              <th>بصمة المحتوى</th>
+              <th>الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="agreementsTable">
+            <tr><td colspan="6">اضغط تحديث القائمة.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div id="tabAudit" class="tab-content">
     <div style="display:flex; gap:12px; margin-bottom:16px; align-items:center;">
       <button class="btn-primary" onclick="loadAudit()" style="padding:8px 20px;">🔄 تحديث المستندات</button>
@@ -1491,6 +1529,7 @@ button:disabled {
       if (id === 'tabPlatformWallet') loadPlatformWallet();
       if (id === 'tabPaymentNetworks') loadPaymentNetworks();
       if (id === 'tabEmailSettings') loadEmailSettings();
+      if (id === 'tabAgreements') loadAgreements();
     });
   });
 
@@ -2678,6 +2717,147 @@ finishWalletRequest(requestId);
     }
   });
 })();
+
+  // ===== إدارة إصدارات اتفاقية المستخدم =====
+
+  function agreementStatusLabel(status) {
+    return ({
+      draft: 'مسودة',
+      approved: 'معتمد ونشط',
+      disabled: 'معطل'
+    })[status] || status;
+  }
+
+  async function loadAgreements() {
+    const body = document.getElementById('agreementsTable');
+    if (!body) return;
+
+    body.innerHTML = '<tr><td colspan="6">جارٍ تحميل الإصدارات...</td></tr>';
+
+    try {
+      const response = await fetch('/admin/agreements', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'تعذر تحميل الإصدارات');
+      }
+
+      if (!data.agreements || !data.agreements.length) {
+        body.innerHTML = '<tr><td colspan="6">لا توجد إصدارات مسجلة.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.agreements.map(item => {
+        const actions = item.status === 'approved'
+          ? `<button class="btn-primary" onclick="disableAgreement('${escapeHtml(item.version)}')">تعطيل</button>`
+          : `<button class="btn-primary" onclick="approveAgreement('${escapeHtml(item.version)}')">اعتماد وتفعيل</button>`;
+
+        const hash = item.content_sha256
+          ? escapeHtml(item.content_sha256.slice(0, 16)) + '…'
+          : 'لم تثبت بعد';
+
+        return `<tr>
+          <td>${escapeHtml(item.version)}</td>
+          <td>${escapeHtml(agreementStatusLabel(item.status))}</td>
+          <td>${escapeHtml(item.created_at || '—')}</td>
+          <td>${escapeHtml(item.approved_at || '—')}</td>
+          <td title="${escapeHtml(item.content_sha256 || '')}">${hash}</td>
+          <td>${actions}</td>
+        </tr>`;
+      }).join('');
+
+    } catch (error) {
+      body.innerHTML = `<tr><td colspan="6">${escapeHtml(error.message)}</td></tr>`;
+    }
+  }
+
+  async function createAgreementVersion() {
+    const input = document.getElementById('newAgreementVersion');
+    const version = input.value.trim();
+
+    if (!version) {
+      showMessage('agreementsMessage', 'أدخل رقم الإصدار أولاً.', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch('/admin/agreements', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ version })
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'تعذر إنشاء الإصدار');
+      }
+
+      input.value = '';
+      showMessage('agreementsMessage', data.message, 'success');
+      await loadAgreements();
+
+    } catch (error) {
+      showMessage('agreementsMessage', error.message, 'error');
+    }
+  }
+
+  async function approveAgreement(version) {
+    if (!confirm(
+      'سيتم اعتماد نص static/agreement.html الحالي وتثبيت بصمته، وتعطيل الإصدار السابق. هل راجعت النص وتريد المتابعة؟'
+    )) return;
+
+    try {
+      const response = await fetch(
+        '/admin/agreements/' + encodeURIComponent(version) + '/approve',
+        {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'تعذر اعتماد الإصدار');
+      }
+
+      showMessage('agreementsMessage', data.message, 'success');
+      await loadAgreements();
+
+    } catch (error) {
+      showMessage('agreementsMessage', error.message, 'error');
+    }
+  }
+
+  async function disableAgreement(version) {
+    if (!confirm('هل تريد تعطيل هذا الإصدار؟ سيُوقف التسجيل حتى اعتماد إصدار آخر.')) return;
+
+    try {
+      const response = await fetch(
+        '/admin/agreements/' + encodeURIComponent(version) + '/disable',
+        {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'تعذر تعطيل الإصدار');
+      }
+
+      showMessage('agreementsMessage', data.message, 'success');
+      await loadAgreements();
+
+    } catch (error) {
+      showMessage('agreementsMessage', error.message, 'error');
+    }
+  }
+
 </script>
 </body>
 </html>

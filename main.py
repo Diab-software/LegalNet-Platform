@@ -251,6 +251,47 @@ class User(Base):
     complaints = relationship("Complaint", back_populates="user")
     documents = relationship("UserDocument", back_populates="user")
 
+
+class AgreementVersion(Base):
+    __tablename__ = "agreement_versions"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    version = Column(String, nullable=False, unique=True, index=True)
+    status = Column(String, nullable=False, default="draft", index=True)
+    content_sha256 = Column(String, nullable=True)
+    created_by = Column(String, ForeignKey("users.id"), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+    approved_by = Column(String, ForeignKey("users.id"), nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    disabled_by = Column(String, ForeignKey("users.id"), nullable=True)
+    disabled_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class UserAgreementAcceptance(Base):
+    __tablename__ = "user_agreement_acceptances"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    agreement_version = Column(String, nullable=False)
+    accepted_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "agreement_version",
+            name="uq_user_agreement_acceptance"
+        ),
+    )
+
+
 class Lawyer(Base):
     __tablename__ = "lawyers"
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
@@ -1475,6 +1516,9 @@ async def favicon():
 # 9. نقاط المصادقة
 # ============================================================
 
+# إصدار الاتفاقية يُقرأ من جدول agreement_versions
+
+
 @app.post("/auth/register")
 async def register(
     name: str = Form(...),
@@ -1487,6 +1531,8 @@ async def register(
     specialties: Optional[str] = Form(""),
     supervisor_id: Optional[str] = Form(None),
     trainee_city: Optional[str] = Form(None),
+    accept_agreement: Optional[str] = Form(None),
+    agreement_version: Optional[str] = Form(None),
     university_cert: Optional[UploadFile] = File(None),
     bar_card: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
@@ -1497,6 +1543,41 @@ async def register(
     try:
         name = name.strip()
         email = email.strip().lower()
+
+        if accept_agreement not in ("1", "true", "on"):
+            raise HTTPException(
+                400,
+                "يجب الموافقة على اتفاقية المستخدم قبل التسجيل"
+            )
+
+        active_agreement = db.query(AgreementVersion).filter(
+            AgreementVersion.status == "approved"
+        ).order_by(AgreementVersion.approved_at.desc()).first()
+
+        if not active_agreement:
+            raise HTTPException(
+                503,
+                "التسجيل غير متاح حالياً لعدم وجود اتفاقية معتمدة"
+            )
+
+        current_hash = get_agreement_file_hash()
+        if (
+            not active_agreement.content_sha256
+            or not hmac.compare_digest(
+                active_agreement.content_sha256,
+                current_hash
+            )
+        ):
+            raise HTTPException(
+                503,
+                "نص الاتفاقية تغير. يلزم اعتماد إصدار جديد قبل التسجيل"
+            )
+
+        if agreement_version != active_agreement.version:
+            raise HTTPException(
+                400,
+                "إصدار الاتفاقية غير صالح أو قديم. يرجى تحديث الصفحة"
+            )
 
         if not name:
             raise HTTPException(400, "الاسم مطلوب")
@@ -1644,6 +1725,12 @@ async def register(
 
             db.add(user)
             db.flush()
+
+            db.add(UserAgreementAcceptance(
+                user_id=user.id,
+                agreement_version=active_agreement.version,
+                accepted_at=datetime.datetime.now(timezone.utc)
+            ))
 
             if role_enum == UserRole.CLIENT:
                 db.add(Client(user_id=user.id))
@@ -4924,6 +5011,174 @@ def admin_update_invoice(
         return {"msg": "تم تحديث حالة الفاتورة إلى غير مدفوعة"}
 
     raise HTTPException(400, "الحالة غير صالحة")
+
+
+def get_agreement_file_hash():
+    agreement_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "static",
+        "agreement.html"
+    )
+    try:
+        with open(agreement_path, "rb") as agreement_file:
+            return hashlib.sha256(agreement_file.read()).hexdigest()
+    except OSError:
+        raise HTTPException(503, "ملف اتفاقية المستخدم غير متاح")
+
+
+@app.get("/api/public/agreement/current")
+def public_current_agreement(db: Session = Depends(get_db)):
+    agreement = db.query(AgreementVersion).filter(
+        AgreementVersion.status == "approved"
+    ).order_by(AgreementVersion.approved_at.desc()).first()
+
+    if not agreement:
+        raise HTTPException(503, "التسجيل غير متاح حالياً لعدم وجود اتفاقية معتمدة")
+
+    current_hash = get_agreement_file_hash()
+    if not agreement.content_sha256 or not hmac.compare_digest(
+        agreement.content_sha256, current_hash
+    ):
+        raise HTTPException(
+            503,
+            "تم تحديث نص الاتفاقية. يلزم إصدار واعتماد نسخة جديدة قبل التسجيل"
+        )
+
+    return {
+        "version": agreement.version,
+        "content_sha256": agreement.content_sha256,
+        "url": "/static/agreement.html"
+    }
+
+
+@app.get("/admin/agreements")
+def admin_list_agreements(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    rows = db.query(AgreementVersion).order_by(
+        AgreementVersion.created_at.desc()
+    ).all()
+
+    return {
+        "agreements": [
+            {
+                "version": row.version,
+                "status": row.status,
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+                "created_by": row.created_by,
+                "approved_at": row.approved_at.isoformat() if row.approved_at else None,
+                "approved_by": row.approved_by,
+                "disabled_at": row.disabled_at.isoformat() if row.disabled_at else None,
+                "disabled_by": row.disabled_by,
+                "content_sha256": row.content_sha256
+            }
+            for row in rows
+        ]
+    }
+
+
+@app.post("/admin/agreements")
+def admin_create_agreement(
+    data: dict,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    version = str(data.get("version", "")).strip()
+
+    if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", version):
+        raise HTTPException(400, "صيغة الإصدار غير صحيحة. مثال: 1.0 أو 1.1")
+
+    existing = db.query(AgreementVersion).filter(
+        AgreementVersion.version == version
+    ).first()
+
+    if existing:
+        raise HTTPException(409, "هذا الإصدار مسجل مسبقاً")
+
+    row = AgreementVersion(
+        version=version,
+        status="draft",
+        created_by=admin.id
+    )
+    db.add(row)
+    db.commit()
+
+    return {"message": "تم إنشاء مسودة الإصدار", "version": version}
+
+
+@app.post("/admin/agreements/{version}/approve")
+def admin_approve_agreement(
+    version: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    row = db.query(AgreementVersion).filter(
+        AgreementVersion.version == version
+    ).first()
+
+    if not row:
+        raise HTTPException(404, "الإصدار غير موجود")
+
+    content_hash = get_agreement_file_hash()
+
+    # لا نسمح بتغيير إصدار سبق اعتماده وإعادة استخدام رقمه
+    if row.status == "approved" and row.content_sha256:
+        if not hmac.compare_digest(row.content_sha256, content_hash):
+            raise HTTPException(
+                409,
+                "محتوى الاتفاقية تغير. أنشئ إصداراً جديداً بدلاً من إعادة اعتماد هذا الإصدار"
+            )
+
+    now = datetime.datetime.now(timezone.utc)
+
+    previous = db.query(AgreementVersion).filter(
+        AgreementVersion.status == "approved",
+        AgreementVersion.id != row.id
+    ).all()
+
+    for old in previous:
+        old.status = "disabled"
+        old.disabled_at = now
+        old.disabled_by = admin.id
+
+    row.status = "approved"
+    row.content_sha256 = content_hash
+    row.approved_by = admin.id
+    row.approved_at = now
+    row.disabled_by = None
+    row.disabled_at = None
+
+    db.commit()
+
+    return {
+        "message": "تم اعتماد الإصدار وتفعيل الاتفاقية",
+        "version": row.version,
+        "content_sha256": content_hash
+    }
+
+
+@app.post("/admin/agreements/{version}/disable")
+def admin_disable_agreement(
+    version: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    row = db.query(AgreementVersion).filter(
+        AgreementVersion.version == version
+    ).first()
+
+    if not row:
+        raise HTTPException(404, "الإصدار غير موجود")
+
+    if row.status != "disabled":
+        row.status = "disabled"
+        row.disabled_at = datetime.datetime.now(timezone.utc)
+        row.disabled_by = admin.id
+        db.commit()
+
+    return {"message": "تم تعطيل الإصدار", "version": version}
+
 
 @app.get("/admin/platform-fee")
 def admin_get_fee(
