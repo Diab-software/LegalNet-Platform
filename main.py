@@ -299,6 +299,7 @@ class Lawyer(Base):
     bio = Column(Text, nullable=True)
     city = Column(String)
     country = Column(String)
+    phone = Column(String, nullable=True)
     years_experience = Column(Integer, default=0)
     specialties = Column(Text, nullable=True)
     working_hours = Column(String, nullable=True)
@@ -318,6 +319,12 @@ class Trainee(Base):
     completed_at = Column(DateTime, nullable=True)
     evaluation = Column(Integer, nullable=True)
     city = Column(String, nullable=True)
+    phone = Column(String, nullable=True)
+    country = Column(String, nullable=True)
+    university = Column(String, nullable=True)
+    study_specialty = Column(String, nullable=True)
+    education_status = Column(String, nullable=True)
+    profile_image = Column(String, nullable=True)
     user = relationship("User", back_populates="trainee_profile")
     supervisor = relationship("Lawyer", back_populates="trainees")
 
@@ -327,6 +334,9 @@ class Client(Base):
     user_id = Column(String, ForeignKey("users.id"), unique=True)
     phone = Column(String, nullable=True)
     address = Column(String, nullable=True)
+    city = Column(String, nullable=True)
+    country = Column(String, nullable=True)
+    profile_image = Column(String, nullable=True)
     user = relationship("User", back_populates="client_profile")
     consultations = relationship("Consultation", back_populates="client")
 
@@ -773,6 +783,74 @@ class TrainingReview(Base):
 
 
 
+
+class LegalConversation(Base):
+    __tablename__ = "legal_conversations"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    conversation_type = Column(String(20), nullable=False, index=True)
+    trainee_id = Column(String, ForeignKey("trainees.id"), nullable=True, index=True)
+    lawyer_id = Column(String, ForeignKey("lawyers.id"), nullable=True, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    status = Column(String(20), nullable=False, default="open", index=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc),
+        onupdate=lambda: datetime.datetime.now(timezone.utc)
+    )
+
+
+class LegalConversationMessage(Base):
+    __tablename__ = "legal_conversation_messages"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    conversation_id = Column(
+        String, ForeignKey("legal_conversations.id"),
+        nullable=False, index=True
+    )
+    sender_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    content = Column(Text, nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+
+
+
+class LegalMessageAttachment(Base):
+    __tablename__ = "legal_message_attachments"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    legal_message_id = Column(
+        String, ForeignKey("legal_conversation_messages.id"),
+        nullable=True, index=True
+    )
+    consultation_message_id = Column(
+        String, ForeignKey("messages.id"),
+        nullable=True, index=True
+    )
+    uploader_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    object_key = Column(String, nullable=False, unique=True)
+    original_filename = Column(String(255), nullable=False)
+    content_type = Column(String(120), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "(legal_message_id IS NOT NULL AND consultation_message_id IS NULL) "
+            "OR (legal_message_id IS NULL AND consultation_message_id IS NOT NULL)",
+            name="ck_legal_attachment_one_message"
+        ),
+    )
+
+
 class AccountDeletionRequest(Base):
     __tablename__ = "account_deletion_requests"
 
@@ -797,7 +875,52 @@ class AccountDeletionRequest(Base):
     cancelled_at = Column(DateTime(timezone=True), nullable=True)
 
 
+
+class ProfileChangeRequest(Base):
+    __tablename__ = "profile_change_requests"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    changes = Column(Text, nullable=False)
+    reason = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False, default="pending", index=True)
+    review_note = Column(Text, nullable=True)
+    reviewed_by = Column(String, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc))
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+
+
 Base.metadata.create_all(bind=engine)
+
+
+# Profile fields migration
+with engine.begin() as conn:
+    for table, column, definition in [
+        ("lawyers", "phone", "VARCHAR"),
+        ("clients", "city", "VARCHAR"),
+        ("clients", "country", "VARCHAR"),
+        ("trainees", "phone", "VARCHAR"),
+        ("trainees", "country", "VARCHAR"),
+        ("trainees", "university", "VARCHAR"),
+        ("trainees", "study_specialty", "VARCHAR"),
+        ("trainees", "education_status", "VARCHAR"),
+    ]:
+        conn.exec_driver_sql(
+            f'ALTER TABLE "{table}" ADD COLUMN IF NOT EXISTS "{column}" {definition}'
+        )
+
+
+
+
+# إضافة صور الملفات الشخصية للموكل والمتدرب دون المساس بالسجلات.
+with engine.begin() as conn:
+    conn.exec_driver_sql(
+        "ALTER TABLE clients ADD COLUMN IF NOT EXISTS profile_image VARCHAR"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE trainees ADD COLUMN IF NOT EXISTS profile_image VARCHAR"
+    )
 
 # إصدار الجلسات: ترحيل آمن مع الحفاظ على الجلسات الحالية.
 with engine.begin() as conn:
@@ -2185,7 +2308,7 @@ def update_lawyer_profile_full(data: dict, current_user=Depends(get_current_user
     if current_user.role != UserRole.LAWYER: raise HTTPException(403, "هذه الخدمة مخصصة للمحامين فقط")
     lawyer = db.query(Lawyer).filter(Lawyer.user_id == current_user.id).first()
     if not lawyer: raise HTTPException(404, "الملف غير موجود")
-    for field in ["bio", "city", "country", "years_experience", "specialties", "working_hours"]:
+    for field in ["bio", "years_experience", "specialties", "working_hours"]:
         if field in data: setattr(lawyer, field, data[field])
     db.commit()
     return {"msg": "تم تحديث الملف الشخصي بنجاح"}
@@ -2279,6 +2402,40 @@ async def upload_profile_image(
         raise HTTPException(500, "تعذر حفظ الصورة")
 
     return {"msg": "تم رفع الصورة بنجاح"}
+
+@app.get("/lawyers/{lawyer_id}/profile/image")
+def get_lawyer_profile_image(
+    lawyer_id: str,
+    current_user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+    lawyer = db.query(Lawyer).filter(Lawyer.id == lawyer_id).first()
+    if not lawyer or not lawyer.profile_image:
+        raise HTTPException(404, "صورة المحامي غير موجودة")
+
+    uploads_root = os.path.realpath("uploads")
+    image_path = os.path.realpath(lawyer.profile_image)
+
+    if (
+        os.path.commonpath([uploads_root, image_path]) != uploads_root
+        or not os.path.isfile(image_path)
+    ):
+        raise HTTPException(404, "الصورة غير موجودة")
+
+    media_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp"
+    }
+    extension = os.path.splitext(image_path)[1].lower()
+    media_type = media_types.get(extension)
+
+    if not media_type:
+        raise HTTPException(415, "صيغة الصورة غير مدعومة")
+
+    return FileResponse(image_path, media_type=media_type)
+
 
 @app.get("/lawyers/{lawyer_id}/profile")
 def get_lawyer_profile(lawyer_id: str, current_user=Depends(get_current_user), db=Depends(get_db)):
@@ -3012,6 +3169,35 @@ def verify_consultation_participant(cons, current_user, db):
         raise HTTPException(403, "غير مصرح لك بالوصول إلى هذه الاستشارة")
 
 
+def verify_consultation_messaging_access(cons, current_user, db):
+    verify_consultation_participant(cons, current_user, db)
+
+    if cons.status != ConsultationStatus.ACCEPTED:
+        raise HTTPException(403, "المراسلة متاحة بعد قبول الاستشارة فقط")
+
+    paid_payment = (
+        db.query(ConsultationPayment)
+        .join(
+            ConsultationOffer,
+            ConsultationOffer.id == ConsultationPayment.offer_id
+        )
+        .filter(
+            ConsultationPayment.consultation_id == cons.id,
+            ConsultationPayment.client_id == cons.client_id,
+            ConsultationPayment.lawyer_id == cons.lawyer_id,
+            ConsultationPayment.status == "paid",
+            ConsultationOffer.consultation_id == cons.id,
+            ConsultationOffer.client_id == cons.client_id,
+            ConsultationOffer.lawyer_id == cons.lawyer_id,
+            ConsultationOffer.status == "accepted"
+        )
+        .first()
+    )
+
+    if not paid_payment:
+        raise HTTPException(403, "يجب إتمام الدفع والتحقق منه قبل فتح المراسلة")
+
+
 @app.get("/consultations/{cons_id}/offers")
 def get_consultation_offers(
     cons_id: str,
@@ -3065,7 +3251,7 @@ def send_message(
     if not cons:
         raise HTTPException(404, "الاستشارة غير موجودة")
 
-    verify_consultation_participant(cons, current_user, db)
+    verify_consultation_messaging_access(cons, current_user, db)
 
     content = str(data.get("content", "")).strip()
     if not content:
@@ -3097,7 +3283,7 @@ def get_messages(
     if not cons:
         raise HTTPException(404, "الاستشارة غير موجودة")
 
-    verify_consultation_participant(cons, current_user, db)
+    verify_consultation_messaging_access(cons, current_user, db)
 
     msgs = db.query(Message).filter(
         Message.consultation_id == cons_id
@@ -3108,7 +3294,8 @@ def get_messages(
             "id": m.id,
             "sender_id": m.sender_id,
             "content": m.content,
-            "created_at": m.created_at
+            "created_at": m.created_at,
+            "attachments": attachments_for_message(db, m.id, consultation=True)
         }
         for m in msgs
     ]
@@ -3117,12 +3304,14 @@ def get_messages(
 @app.post("/consultations/{cons_id}/room")
 def create_meeting_room(cons_id: str, current_user=Depends(get_current_user), db=Depends(get_db)):
     cons = db.query(Consultation).filter(Consultation.id == cons_id).first()
-    if not cons: raise HTTPException(404, "الاستشارة غير موجودة")
-    client = db.query(Client).filter(Client.id == cons.client_id).first()
-    lawyer = db.query(Lawyer).filter(Lawyer.id == cons.lawyer_id).first()
-    if current_user.id != client.user_id and current_user.id != lawyer.user_id:
-        raise HTTPException(403, "غير مصرح")
-    room_name = f"legalnet-{cons_id}-{uuid.uuid4().hex[:8]}"; cons.room_name = room_name; db.commit()
+    if not cons:
+        raise HTTPException(404, "الاستشارة غير موجودة")
+
+    verify_consultation_messaging_access(cons, current_user, db)
+
+    room_name = f"legalnet-{cons_id}-{uuid.uuid4().hex[:8]}"
+    cons.room_name = room_name
+    db.commit()
     return {"room_name": room_name, "url": f"https://meet.jit.si/{room_name}"}
 
 @app.get("/consultations/{cons_id}/room")
@@ -3138,7 +3327,7 @@ def get_meeting_room(
     if not cons:
         raise HTTPException(404, "الاستشارة غير موجودة")
 
-    verify_consultation_participant(cons, current_user, db)
+    verify_consultation_messaging_access(cons, current_user, db)
 
     if not cons.room_name:
         raise HTTPException(404, "لم يتم إنشاء غرفة بعد")
@@ -3369,6 +3558,27 @@ def request_training(
     if not trainee:
         raise HTTPException(404, "ملف المتدرب غير موجود")
 
+    if trainee.training_status in (
+        TrainingStatus.PENDING,
+        TrainingStatus.ACTIVE,
+        TrainingStatus.COMPLETED
+    ) and trainee.supervisor_id:
+        raise HTTPException(
+            409,
+            "لا يمكن تقديم طلب تدريب جديد قبل انتهاء الطلب الحالي أو رفضه"
+        )
+
+    if trainee.training_status == TrainingStatus.REJECTED:
+        previous_assignments = db.query(TrainingAssignment).filter(
+            TrainingAssignment.trainee_id == trainee.id
+        ).count()
+
+        if previous_assignments:
+            raise HTTPException(
+                409,
+                "يوجد سجل مهام تدريبية سابق؛ لا يمكن تغيير المشرف مع وجود هذه المهام"
+            )
+
     lawyer_id = data.get("lawyer_id")
     if not lawyer_id:
         raise HTTPException(400, "يرجى اختيار المحامي المشرف")
@@ -3423,17 +3633,156 @@ def update_trainee_status(
     else:
         raise HTTPException(403, "غير مصرح لك بتعديل حالة التدريب")
 
+    allowed_transitions = {
+        TrainingStatus.PENDING: {
+            TrainingStatus.ACTIVE,
+            TrainingStatus.REJECTED
+        },
+        TrainingStatus.ACTIVE: {
+            TrainingStatus.COMPLETED
+        }
+    }
+
+    allowed = allowed_transitions.get(trainee.training_status, set())
+
+    if status not in allowed:
+        raise HTTPException(
+            409,
+            "انتقال حالة التدريب غير مسموح. التدريب المكتمل أو المرفوض لا يمكن تغييره مباشرة."
+        )
+
+    final_evaluation = None
+
+    if status == TrainingStatus.COMPLETED:
+        if not trainee.supervisor_id:
+            raise HTTPException(400, "لا يوجد محامٍ مشرف مرتبط بهذا التدريب")
+
+        supervisor = db.query(Lawyer).filter(
+            Lawyer.id == trainee.supervisor_id
+        ).first()
+
+        if not supervisor:
+            raise HTTPException(400, "المحامي المشرف غير موجود")
+
+        assignments = db.query(TrainingAssignment).filter(
+            TrainingAssignment.trainee_id == trainee.id
+        ).all()
+
+        if not assignments:
+            raise HTTPException(400, "لا يمكن إكمال التدريب دون مهام تدريبية")
+
+        ratings = []
+
+        for assignment in assignments:
+            if assignment.status != "accepted":
+                raise HTTPException(
+                    400,
+                    "لا يمكن إكمال التدريب قبل قبول جميع المهام والتسليمات"
+                )
+
+            task = db.query(TrainingTask).filter(
+                TrainingTask.id == assignment.task_id
+            ).first()
+
+            if not task or task.lawyer_id != trainee.supervisor_id:
+                raise HTTPException(
+                    400,
+                    "يوجد تكليف غير مرتبط بالمحامي المشرف الحالي"
+                )
+
+            latest_submission = db.query(TrainingSubmission).filter(
+                TrainingSubmission.assignment_id == assignment.id
+            ).order_by(
+                TrainingSubmission.version.desc()
+            ).first()
+
+            if not latest_submission:
+                raise HTTPException(400, "يوجد تكليف مقبول دون تسليم محفوظ")
+
+            review = db.query(TrainingReview).filter(
+                TrainingReview.submission_id == latest_submission.id
+            ).order_by(
+                TrainingReview.created_at.desc()
+            ).first()
+
+            if (
+                not review
+                or review.decision != "accepted"
+                or review.reviewer_id != supervisor.user_id
+                or review.rating is None
+            ):
+                raise HTTPException(
+                    400,
+                    "يجب قبول آخر تسليم وتقييمه من المحامي المشرف لكل مهمة"
+                )
+
+            ratings.append(review.rating)
+
+        final_evaluation = int(round(sum(ratings) / len(ratings)))
+
     trainee.training_status = status
 
     if status == TrainingStatus.ACTIVE:
         trainee.started_at = datetime.datetime.now(timezone.utc)
         trainee.completed_at = None
+        trainee.evaluation = None
+
     elif status == TrainingStatus.COMPLETED:
         trainee.completed_at = datetime.datetime.now(timezone.utc)
+        trainee.evaluation = final_evaluation
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "تعذر تحديث حالة التدريب")
 
-    return {"msg": f"تم تحديث حالة المتدرب إلى {status}"}
+    return {
+        "msg": f"تم تحديث حالة المتدرب إلى {status.value}",
+        "training_status": status.value,
+        "evaluation": trainee.evaluation
+    }
+
+
+@app.get("/trainee/promotion/status")
+def trainee_promotion_status(current_user=Depends(get_current_user), db=Depends(get_db)):
+    if current_user.role != UserRole.TRAINEE:
+        raise HTTPException(403, "هذه الخدمة مخصصة للمتدربين")
+
+    trainee = db.query(Trainee).filter(
+        Trainee.user_id == current_user.id
+    ).first()
+
+    if not trainee:
+        raise HTTPException(404, "ملف المتدرب غير موجود")
+
+    card = db.query(UserDocument).filter(
+        UserDocument.user_id == current_user.id,
+        UserDocument.doc_type == DocumentType.BAR_CARD
+    ).order_by(
+        UserDocument.uploaded_at.desc(),
+        UserDocument.id.desc()
+    ).first()
+
+    card_status = card.is_approved if card else None
+
+    return {
+        "training_status": trainee.training_status.value,
+        "training_evaluation": trainee.evaluation,
+        "training_completed_at": (
+            trainee.completed_at.isoformat()
+            if trainee.completed_at else None
+        ),
+        "can_upload_bar_card": (
+            trainee.training_status == TrainingStatus.COMPLETED
+            and (card is None or card_status == -1)
+        ),
+        "bar_card_status": card_status,
+        "bar_card_rejection_reason": card.rejection_reason if card else None,
+        "bar_card_uploaded_at": card.uploaded_at.isoformat() if card and card.uploaded_at else None,
+        "is_promoted": current_user.role == UserRole.LAWYER
+    }
+
 
 @app.get("/trainee/status/{trainee_user_id}")
 def get_trainee_status(trainee_user_id: str, current_user=Depends(get_current_user), db=Depends(get_db)):
@@ -3679,6 +4028,69 @@ def get_training_tasks(
         return result
 
     raise HTTPException(403, "هذه الخدمة مخصصة للمحامين والمتدربين")
+
+
+@app.get("/training/history")
+def get_training_history(
+    current_user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+    if current_user.role != UserRole.LAWYER:
+        raise HTTPException(403, "هذه الخدمة مخصصة للمحامي")
+
+    trainee = db.query(Trainee).filter(
+        Trainee.user_id == current_user.id
+    ).first()
+
+    if not trainee or trainee.training_status != TrainingStatus.COMPLETED:
+        return {
+            "has_history": False,
+            "message": "لا يوجد سجل تدريب مكتمل لهذا الحساب",
+            "assignments": []
+        }
+
+    supervisor = db.query(Lawyer).filter(
+        Lawyer.id == trainee.supervisor_id
+    ).first() if trainee.supervisor_id else None
+
+    supervisor_user = db.query(User).filter(
+        User.id == supervisor.user_id
+    ).first() if supervisor else None
+
+    assignments = db.query(TrainingAssignment).filter(
+        TrainingAssignment.trainee_id == trainee.id
+    ).order_by(TrainingAssignment.assigned_at.asc()).all()
+
+    history_items = []
+
+    for assignment in assignments:
+        task = db.query(TrainingTask).filter(
+            TrainingTask.id == assignment.task_id
+        ).first()
+
+        if task:
+            history_items.append(
+                training_task_payload(db, task, assignment)
+            )
+
+    return {
+        "has_history": True,
+        "training_status": trainee.training_status.value,
+        "started_at": trainee.started_at.isoformat() if trainee.started_at else None,
+        "completed_at": trainee.completed_at.isoformat() if trainee.completed_at else None,
+        "evaluation": trainee.evaluation,
+        "supervisor": {
+            "id": supervisor.id,
+            "name": supervisor_user.full_name if supervisor_user else None,
+            "city": supervisor.city,
+            "country": supervisor.country,
+            "specialties": supervisor.specialties,
+            "has_profile_image": bool(supervisor.profile_image),
+            "image_url": f"/lawyers/{supervisor.id}/profile/image",
+            "profile_url": f"/lawyers/{supervisor.id}/profile"
+        } if supervisor else None,
+        "assignments": history_items
+    }
 
 
 @app.post("/training/assignments/{assignment_id}/submissions")
@@ -3930,7 +4342,15 @@ def download_training_submission(
             TrainingTask.id == assignment.task_id
         ).first()
 
-        allowed = bool(lawyer and task and task.lawyer_id == lawyer.id)
+        is_supervisor = bool(
+            lawyer and task and task.lawyer_id == lawyer.id
+        )
+        is_own_completed_history = bool(
+            trainee
+            and trainee.user_id == current_user.id
+            and trainee.training_status == TrainingStatus.COMPLETED
+        )
+        allowed = is_supervisor or is_own_completed_history
 
     elif current_user.role == UserRole.ADMIN:
         allowed = True
@@ -3955,6 +4375,919 @@ def download_training_submission(
         filename=os.path.basename(submission.file_name or file_path)
     )
 
+
+
+
+# ============================================================
+# مراسلات التدريب والدعم الإداري
+# ============================================================
+
+def ensure_training_conversation(trainee, db):
+    if (
+        not trainee
+        or not trainee.supervisor_id
+        or trainee.training_status not in (
+            TrainingStatus.ACTIVE,
+            TrainingStatus.COMPLETED
+        )
+    ):
+        return None
+
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.conversation_type == "training",
+        LegalConversation.trainee_id == trainee.id,
+        LegalConversation.lawyer_id == trainee.supervisor_id
+    ).first()
+
+    if not conversation:
+        conversation = LegalConversation(
+            conversation_type="training",
+            trainee_id=trainee.id,
+            lawyer_id=trainee.supervisor_id,
+            status="open"
+        )
+        db.add(conversation)
+        db.commit()
+        db.refresh(conversation)
+
+    return conversation
+
+
+def get_legal_conversation_access(conversation, current_user, db):
+    if conversation.conversation_type == "support":
+        if current_user.role == UserRole.ADMIN:
+            return
+
+        if conversation.user_id != current_user.id:
+            raise HTTPException(
+                403, "غير مصرح لك بالوصول إلى محادثة الدعم"
+            )
+        return
+
+    if conversation.conversation_type == "training":
+        trainee = db.query(Trainee).filter(
+            Trainee.id == conversation.trainee_id
+        ).first()
+
+        lawyer = db.query(Lawyer).filter(
+            Lawyer.id == conversation.lawyer_id
+        ).first()
+
+        if not trainee or not lawyer:
+            raise HTTPException(
+                404, "أطراف محادثة التدريب غير مكتملة"
+            )
+
+        if (
+            trainee.supervisor_id != lawyer.id
+            or trainee.training_status not in (
+                TrainingStatus.ACTIVE,
+                TrainingStatus.COMPLETED
+            )
+        ):
+            raise HTTPException(
+                403, "محادثة التدريب غير متاحة حالياً"
+            )
+
+        if current_user.role == UserRole.TRAINEE:
+            if trainee.user_id != current_user.id:
+                raise HTTPException(403, "هذه ليست محادثتك")
+            return
+
+        if current_user.role == UserRole.LAWYER:
+            if lawyer.user_id != current_user.id:
+                raise HTTPException(403, "هذه ليست محادثتك")
+            return
+
+        raise HTTPException(
+            403, "هذا النوع من المحادثات غير متاح لهذا الحساب"
+        )
+
+    raise HTTPException(400, "نوع المحادثة غير صالح")
+
+
+def legal_conversation_payload(conversation, db):
+    if conversation.conversation_type == "training":
+        trainee = db.query(Trainee).filter(
+            Trainee.id == conversation.trainee_id
+        ).first()
+
+        lawyer = db.query(Lawyer).filter(
+            Lawyer.id == conversation.lawyer_id
+        ).first()
+
+        trainee_user = db.query(User).filter(
+            User.id == trainee.user_id
+        ).first() if trainee else None
+
+        lawyer_user = db.query(User).filter(
+            User.id == lawyer.user_id
+        ).first() if lawyer else None
+
+        title = (
+            f"تدريب: {trainee_user.full_name if trainee_user else 'متدرب'}"
+            f" - {lawyer_user.full_name if lawyer_user else 'محامٍ مشرف'}"
+        )
+    else:
+        user = db.query(User).filter(
+            User.id == conversation.user_id
+        ).first()
+
+        title = (
+            f"دعم المستخدم: {user.full_name if user else 'مستخدم'}"
+        )
+
+    return {
+        "id": conversation.id,
+        "type": conversation.conversation_type,
+        "title": title,
+        "status": conversation.status,
+        "created_at": (
+            conversation.created_at.isoformat()
+            if conversation.created_at else None
+        ),
+        "updated_at": (
+            conversation.updated_at.isoformat()
+            if conversation.updated_at else None
+        )
+    }
+
+
+@app.get("/messaging/conversations")
+def list_my_legal_conversations(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    result = []
+
+    if current_user.role == UserRole.TRAINEE:
+        trainee = db.query(Trainee).filter(
+            Trainee.user_id == current_user.id
+        ).first()
+
+        conversation = ensure_training_conversation(trainee, db)
+
+        if conversation:
+            result.append(
+                legal_conversation_payload(conversation, db)
+            )
+
+    elif current_user.role == UserRole.LAWYER:
+        lawyer = db.query(Lawyer).filter(
+            Lawyer.user_id == current_user.id
+        ).first()
+
+        if lawyer:
+            trainees = db.query(Trainee).filter(
+                Trainee.supervisor_id == lawyer.id,
+                Trainee.training_status.in_([
+                    TrainingStatus.ACTIVE,
+                    TrainingStatus.COMPLETED
+                ])
+            ).all()
+
+            for trainee in trainees:
+                conversation = ensure_training_conversation(
+                    trainee, db
+                )
+                if conversation:
+                    result.append(
+                        legal_conversation_payload(conversation, db)
+                    )
+
+    if current_user.role != UserRole.ADMIN:
+        support_rows = db.query(LegalConversation).filter(
+            LegalConversation.conversation_type == "support",
+            LegalConversation.user_id == current_user.id
+        ).order_by(
+            LegalConversation.updated_at.desc()
+        ).all()
+
+        result.extend(
+            legal_conversation_payload(row, db)
+            for row in support_rows
+        )
+
+    return sorted(
+        result,
+        key=lambda item: item["updated_at"] or "",
+        reverse=True
+    )
+
+
+@app.post("/messaging/support")
+def open_support_conversation(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role == UserRole.ADMIN:
+        raise HTTPException(
+            403, "الإدارة لا تفتح محادثة دعم بصفتها مستخدماً"
+        )
+
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.conversation_type == "support",
+        LegalConversation.user_id == current_user.id,
+        LegalConversation.status == "open"
+    ).first()
+
+    if not conversation:
+        conversation = LegalConversation(
+            conversation_type="support",
+            user_id=current_user.id,
+            status="open"
+        )
+        db.add(conversation)
+        db.commit()
+        db.refresh(conversation)
+
+    return legal_conversation_payload(conversation, db)
+
+
+@app.get("/admin/messaging/support-conversations")
+def admin_list_support_conversations(
+    admin=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    rows = db.query(LegalConversation).filter(
+        LegalConversation.conversation_type == "support"
+    ).order_by(
+        LegalConversation.updated_at.desc()
+    ).limit(200).all()
+
+    return [
+        legal_conversation_payload(row, db)
+        for row in rows
+    ]
+
+
+@app.get("/messaging/{conversation_id}/messages")
+def get_legal_conversation_messages(
+    conversation_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id
+    ).first()
+
+    if not conversation:
+        raise HTTPException(404, "المحادثة غير موجودة")
+
+    get_legal_conversation_access(
+        conversation, current_user, db
+    )
+
+    messages = db.query(LegalConversationMessage).filter(
+        LegalConversationMessage.conversation_id == conversation.id
+    ).order_by(
+        LegalConversationMessage.created_at.asc()
+    ).limit(500).all()
+
+    result = []
+
+    for item in messages:
+        sender_name = db.query(User.full_name).filter(
+            User.id == item.sender_id
+        ).scalar() or "مستخدم"
+
+        result.append({
+            "id": item.id,
+            "sender_id": item.sender_id,
+            "sender_name": sender_name,
+            "content": item.content,
+            "created_at": (
+                item.created_at.isoformat()
+                if item.created_at else None
+            ),
+            "attachments": attachments_for_message(db, item.id)
+        })
+
+    return result
+
+
+@app.post("/messaging/{conversation_id}/messages")
+def send_legal_conversation_message(
+    conversation_id: str,
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id
+    ).first()
+
+    if not conversation:
+        raise HTTPException(404, "المحادثة غير موجودة")
+
+    get_legal_conversation_access(
+        conversation, current_user, db
+    )
+
+    if conversation.status != "open":
+        raise HTTPException(409, "هذه المحادثة مغلقة")
+
+    content = str(data.get("content") or "").strip()
+
+    if not content:
+        raise HTTPException(400, "محتوى الرسالة مطلوب")
+
+    if len(content) > 5000:
+        raise HTTPException(
+            400, "الرسالة تتجاوز الحد المسموح"
+        )
+
+    message = LegalConversationMessage(
+        conversation_id=conversation.id,
+        sender_id=current_user.id,
+        content=content
+    )
+
+    conversation.updated_at = datetime.datetime.now(timezone.utc)
+
+    db.add(message)
+    db.commit()
+    db.refresh(message)
+
+    return {
+        "msg": "تم إرسال الرسالة",
+        "message_id": message.id
+    }
+
+
+
+def filebase_s3_client():
+    import boto3
+    from botocore.config import Config
+
+    required = (
+        "FILEBASE_KEY", "FILEBASE_SECRET", "FILEBASE_BUCKET",
+        "FILEBASE_ENDPOINT", "FILEBASE_REGION"
+    )
+    if any(not os.getenv(name) for name in required):
+        raise HTTPException(503, "تخزين المرفقات غير مهيأ")
+
+    return boto3.client(
+        "s3",
+        endpoint_url=os.environ["FILEBASE_ENDPOINT"],
+        aws_access_key_id=os.environ["FILEBASE_KEY"],
+        aws_secret_access_key=os.environ["FILEBASE_SECRET"],
+        region_name=os.environ["FILEBASE_REGION"],
+        config=Config(signature_version="s3v4"),
+    )
+
+
+ATTACHMENT_MAX_BYTES = 15 * 1024 * 1024
+
+ATTACHMENT_TYPES = {
+    ".pdf": {"application/pdf"},
+    ".doc": {"application/msword"},
+    ".docx": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    ".png": {"image/png"},
+    ".jpg": {"image/jpeg"},
+    ".jpeg": {"image/jpeg"},
+    ".webp": {"image/webp"},
+    ".txt": {"text/plain"},
+    ".mp3": {"audio/mpeg"},
+    ".m4a": {"audio/mp4", "audio/x-m4a"},
+    ".mp4": {"audio/mp4", "video/mp4"},
+    ".wav": {"audio/wav", "audio/x-wav"},
+    ".ogg": {"audio/ogg", "application/ogg"},
+    ".webm": {"audio/webm", "video/webm"},
+    ".aac": {"audio/aac", "audio/x-aac"},
+}
+
+def validate_attachment(upload):
+    import os as _os
+
+    filename = _os.path.basename((upload.filename or "").replace("\\\\", "/"))
+    ext = _os.path.splitext(filename)[1].lower()
+    allowed = ATTACHMENT_TYPES.get(ext)
+
+    if not filename or not allowed:
+        raise HTTPException(415, "نوع الملف غير مسموح")
+
+    preferred_types = {
+        ".pdf": "application/pdf",
+        ".doc": "application/msword",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".txt": "text/plain",
+        ".mp3": "audio/mpeg",
+        ".m4a": "audio/mp4",
+        ".mp4": "video/mp4",
+        ".wav": "audio/wav",
+        ".ogg": "audio/ogg",
+        ".webm": "audio/webm",
+        ".aac": "audio/aac",
+    }
+
+    content_type = (upload.content_type or "").split(";")[0].strip().lower()
+
+    # Android وبعض المتصفحات ترسل MIME عاماً أو فارغاً.
+    # في هذه الحالة نستخدم النوع القياسي الموافق للامتداد.
+    if content_type in ("", "application/octet-stream"):
+        content_type = preferred_types[ext]
+
+    if content_type not in allowed:
+        raise HTTPException(415, "نوع الملف لا يطابق امتداده")
+
+    return filename, content_type
+
+def upload_attachment_to_filebase(object_key, content, content_type):
+    client = filebase_s3_client()
+    client.put_object(
+        Bucket=os.environ["FILEBASE_BUCKET"],
+        Key=object_key,
+        Body=content,
+        ContentType=content_type,
+    )
+
+
+def delete_attachment_from_filebase(object_key):
+    try:
+        filebase_s3_client().delete_object(
+            Bucket=os.environ["FILEBASE_BUCKET"],
+            Key=object_key,
+        )
+    except Exception:
+        warnings.warn("تعذر حذف ملف مرفق من التخزين الخارجي")
+
+
+def attachment_payload(item):
+    return {
+        "id": item.id,
+        "filename": item.original_filename,
+        "content_type": item.content_type,
+        "size_bytes": item.size_bytes,
+        "download_url": "/messaging/attachments/" + item.id,
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+    }
+
+
+def attachments_for_message(db, message_id, consultation=False):
+    column = (
+        LegalMessageAttachment.consultation_message_id
+        if consultation else LegalMessageAttachment.legal_message_id
+    )
+    rows = db.query(LegalMessageAttachment).filter(
+        column == message_id
+    ).order_by(LegalMessageAttachment.created_at.asc()).all()
+    return [attachment_payload(row) for row in rows]
+
+
+def save_message_attachment(
+    upload, message, current_user, db, consultation=False
+):
+    filename, content_type = validate_attachment(upload)
+    content = upload.file.read(ATTACHMENT_MAX_BYTES + 1)
+
+    if not content:
+        raise HTTPException(400, "الملف فارغ")
+    if len(content) > ATTACHMENT_MAX_BYTES:
+        raise HTTPException(413, "الحد الأقصى لحجم الملف 15 ميغابايت")
+
+    object_key = "legalnet-private/" + uuid.uuid4().hex
+    uploaded = False
+
+    try:
+        upload_attachment_to_filebase(object_key, content, content_type)
+        uploaded = True
+
+        item = LegalMessageAttachment(
+            legal_message_id=None if consultation else message.id,
+            consultation_message_id=message.id if consultation else None,
+            uploader_id=current_user.id,
+            object_key=object_key,
+            original_filename=filename[:255],
+            content_type=content_type,
+            size_bytes=len(content),
+        )
+        db.add(item)
+        db.commit()
+        db.refresh(item)
+        return item
+    except Exception:
+        db.rollback()
+        if uploaded:
+            delete_attachment_from_filebase(object_key)
+        raise
+
+
+@app.post("/consultations/{cons_id}/attachments")
+def upload_consultation_attachment(
+    cons_id: str,
+    upload: UploadFile = File(...),
+    caption: str = Form(""),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cons = db.query(Consultation).filter(Consultation.id == cons_id).first()
+    if not cons:
+        raise HTTPException(404, "الاستشارة غير موجودة")
+
+    verify_consultation_messaging_access(cons, current_user, db)
+
+    message = Message(
+        consultation_id=cons_id,
+        sender_id=current_user.id,
+        content=caption.strip()[:1000] or "أرسل مرفقاً",
+    )
+    db.add(message)
+    db.flush()
+
+    try:
+        attachment = save_message_attachment(
+            upload, message, current_user, db, consultation=True
+        )
+        return {
+            "msg": "تم إرسال المرفق",
+            "message_id": message.id,
+            "attachment": attachment_payload(attachment),
+        }
+    except Exception:
+        db.rollback()
+        raise
+
+
+@app.post("/messaging/{conversation_id}/attachments")
+def upload_legal_conversation_attachment(
+    conversation_id: str,
+    upload: UploadFile = File(...),
+    caption: str = Form(""),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id
+    ).first()
+    if not conversation:
+        raise HTTPException(404, "المحادثة غير موجودة")
+
+    get_legal_conversation_access(conversation, current_user, db)
+
+    if conversation.status != "open":
+        raise HTTPException(409, "هذه المحادثة مغلقة")
+
+    message = LegalConversationMessage(
+        conversation_id=conversation.id,
+        sender_id=current_user.id,
+        content=caption.strip()[:1000] or "أرسل مرفقاً",
+    )
+    db.add(message)
+    db.flush()
+
+    try:
+        attachment = save_message_attachment(
+            upload, message, current_user, db, consultation=False
+        )
+        conversation.updated_at = datetime.datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(attachment)
+        return {
+            "msg": "تم إرسال المرفق",
+            "message_id": message.id,
+            "attachment": attachment_payload(attachment),
+        }
+    except Exception:
+        db.rollback()
+        raise
+
+
+@app.get("/messaging/attachments/{attachment_id}")
+def download_legal_message_attachment(
+    attachment_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from urllib.parse import quote
+
+    item = db.query(LegalMessageAttachment).filter(
+        LegalMessageAttachment.id == attachment_id
+    ).first()
+    if not item:
+        raise HTTPException(404, "المرفق غير موجود")
+
+    if item.legal_message_id:
+        message = db.query(LegalConversationMessage).filter(
+            LegalConversationMessage.id == item.legal_message_id
+        ).first()
+        if not message:
+            raise HTTPException(404, "الرسالة غير موجودة")
+        conversation = db.query(LegalConversation).filter(
+            LegalConversation.id == message.conversation_id
+        ).first()
+        if not conversation:
+            raise HTTPException(404, "المحادثة غير موجودة")
+        get_legal_conversation_access(conversation, current_user, db)
+    else:
+        message = db.query(Message).filter(
+            Message.id == item.consultation_message_id
+        ).first()
+        if not message:
+            raise HTTPException(404, "الرسالة غير موجودة")
+        cons = db.query(Consultation).filter(
+            Consultation.id == message.consultation_id
+        ).first()
+        if not cons:
+            raise HTTPException(404, "الاستشارة غير موجودة")
+        verify_consultation_messaging_access(cons, current_user, db)
+
+    try:
+        result = filebase_s3_client().get_object(
+            Bucket=os.environ["FILEBASE_BUCKET"],
+            Key=item.object_key,
+        )
+        content = result["Body"].read()
+        result["Body"].close()
+    except Exception:
+        raise HTTPException(502, "تعذر استرجاع المرفق من التخزين")
+
+    filename = quote(item.original_filename)
+    return Response(
+        content=content,
+        media_type=item.content_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+
+
+# ===== LEGALNET MESSAGE EDIT / PERMANENT DELETE =====
+
+def permanently_delete_message_attachments(db, message, consultation=False):
+    column = (
+        LegalMessageAttachment.consultation_message_id
+        if consultation
+        else LegalMessageAttachment.legal_message_id
+    )
+
+    attachments = db.query(LegalMessageAttachment).filter(
+        column == message.id
+    ).all()
+
+    # حذف الملفات من التخزين الخاص أولاً.
+    # لا نكمل إذا فشل حذف أي ملف.
+    for attachment in attachments:
+        try:
+            filebase_s3_client().delete_object(
+                Bucket=os.environ["FILEBASE_BUCKET"],
+                Key=attachment.object_key,
+            )
+        except Exception:
+            raise HTTPException(
+                502,
+                "تعذر حذف أحد المرفقات من التخزين؛ لم تكتمل عملية الحذف"
+            )
+
+    for attachment in attachments:
+        db.delete(attachment)
+
+    db.flush()
+
+
+@app.put("/consultations/{cons_id}/messages/{message_id}")
+def edit_consultation_message(
+    cons_id: str,
+    message_id: str,
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    cons = db.query(Consultation).filter(
+        Consultation.id == cons_id
+    ).first()
+
+    if not cons:
+        raise HTTPException(404, "الاستشارة غير موجودة")
+
+    verify_consultation_messaging_access(cons, current_user, db)
+
+    message = db.query(Message).filter(
+        Message.id == message_id,
+        Message.consultation_id == cons_id
+    ).first()
+
+    if not message:
+        raise HTTPException(404, "الرسالة غير موجودة")
+
+    if message.sender_id != current_user.id:
+        raise HTTPException(403, "يمكنك تعديل رسائلك فقط")
+
+    content = str(data.get("content") or "").strip()
+
+    if not content or len(content) > 5000:
+        raise HTTPException(400, "محتوى الرسالة غير صالح")
+
+    message.content = content
+    db.commit()
+
+    return {"msg": "تم تعديل الرسالة"}
+
+
+@app.delete("/consultations/{cons_id}/messages/{message_id}")
+def delete_consultation_message(
+    cons_id: str,
+    message_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    cons = db.query(Consultation).filter(
+        Consultation.id == cons_id
+    ).first()
+
+    if not cons:
+        raise HTTPException(404, "الاستشارة غير موجودة")
+
+    verify_consultation_messaging_access(cons, current_user, db)
+
+    message = db.query(Message).filter(
+        Message.id == message_id,
+        Message.consultation_id == cons_id
+    ).first()
+
+    if not message:
+        raise HTTPException(404, "الرسالة غير موجودة")
+
+    if message.sender_id != current_user.id:
+        raise HTTPException(403, "يمكنك حذف رسائلك فقط")
+
+    try:
+        permanently_delete_message_attachments(
+            db, message, consultation=True
+        )
+        db.delete(message)
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "تعذر إتمام حذف الرسالة")
+
+    return {"msg": "تم حذف الرسالة نهائياً"}
+
+
+@app.put("/messaging/{conversation_id}/messages/{message_id}")
+def edit_legal_conversation_message(
+    conversation_id: str,
+    message_id: str,
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id
+    ).first()
+
+    if not conversation:
+        raise HTTPException(404, "المحادثة غير موجودة")
+
+    get_legal_conversation_access(conversation, current_user, db)
+
+    if conversation.status != "open":
+        raise HTTPException(409, "هذه المحادثة مغلقة")
+
+    message = db.query(LegalConversationMessage).filter(
+        LegalConversationMessage.id == message_id,
+        LegalConversationMessage.conversation_id == conversation_id
+    ).first()
+
+    if not message:
+        raise HTTPException(404, "الرسالة غير موجودة")
+
+    if message.sender_id != current_user.id:
+        raise HTTPException(403, "يمكنك تعديل رسائلك فقط")
+
+    content = str(data.get("content") or "").strip()
+
+    if not content or len(content) > 5000:
+        raise HTTPException(400, "محتوى الرسالة غير صالح")
+
+    message.content = content
+    conversation.updated_at = datetime.datetime.now(timezone.utc)
+    db.commit()
+
+    return {"msg": "تم تعديل الرسالة"}
+
+
+@app.delete("/messaging/{conversation_id}/messages/{message_id}")
+def delete_legal_conversation_message(
+    conversation_id: str,
+    message_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id
+    ).first()
+
+    if not conversation:
+        raise HTTPException(404, "المحادثة غير موجودة")
+
+    get_legal_conversation_access(conversation, current_user, db)
+
+    if conversation.status != "open":
+        raise HTTPException(409, "هذه المحادثة مغلقة")
+
+    message = db.query(LegalConversationMessage).filter(
+        LegalConversationMessage.id == message_id,
+        LegalConversationMessage.conversation_id == conversation_id
+    ).first()
+
+    if not message:
+        raise HTTPException(404, "الرسالة غير موجودة")
+
+    if message.sender_id != current_user.id:
+        raise HTTPException(403, "يمكنك حذف رسائلك فقط")
+
+    try:
+        permanently_delete_message_attachments(db, message)
+        db.delete(message)
+        conversation.updated_at = datetime.datetime.now(timezone.utc)
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "تعذر إتمام حذف الرسالة")
+
+    return {"msg": "تم حذف الرسالة نهائياً"}
+
+
+@app.delete("/admin/messaging/{conversation_id}/messages/{message_id}")
+def admin_delete_support_message(
+    conversation_id: str,
+    message_id: str,
+    admin=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id,
+        LegalConversation.conversation_type == "support"
+    ).first()
+
+    if not conversation:
+        raise HTTPException(404, "محادثة الدعم غير موجودة")
+
+    message = db.query(LegalConversationMessage).filter(
+        LegalConversationMessage.id == message_id,
+        LegalConversationMessage.conversation_id == conversation_id
+    ).first()
+
+    if not message:
+        raise HTTPException(404, "الرسالة غير موجودة")
+
+    try:
+        permanently_delete_message_attachments(db, message)
+        db.delete(message)
+        conversation.updated_at = datetime.datetime.now(timezone.utc)
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "تعذر إتمام حذف الرسالة")
+
+    return {"msg": "تم حذف الرسالة نهائياً"}
+
+# ===== END MESSAGE EDIT / PERMANENT DELETE =====
+
+
+
+@app.put("/admin/messaging/{conversation_id}/close")
+def admin_close_support_conversation(
+    conversation_id: str,
+    admin=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.id == conversation_id,
+        LegalConversation.conversation_type == "support"
+    ).first()
+
+    if not conversation:
+        raise HTTPException(
+            404, "محادثة الدعم غير موجودة"
+        )
+
+    conversation.status = "closed"
+    conversation.updated_at = datetime.datetime.now(timezone.utc)
+
+    db.commit()
+
+    return {"msg": "تم إغلاق محادثة الدعم"}
 
 
 # 15. الشكاوى والإشعارات
@@ -3991,7 +5324,8 @@ async def upload_my_document(
             "bar_card": DocumentType.BAR_CARD
         },
         UserRole.TRAINEE: {
-            "university_cert": DocumentType.UNIVERSITY_CERT
+            "university_cert": DocumentType.UNIVERSITY_CERT,
+            "bar_card": DocumentType.BAR_CARD
         }
     }
 
@@ -4002,6 +5336,20 @@ async def upload_my_document(
     document_type = user_documents.get(doc_type)
     if not document_type:
         raise HTTPException(400, "نوع المستند غير مسموح لهذا الحساب")
+
+    if doc_type == "bar_card" and current_user.role == UserRole.TRAINEE:
+        trainee = db.query(Trainee).filter(
+            Trainee.user_id == current_user.id
+        ).first()
+
+        if not trainee:
+            raise HTTPException(404, "ملف المتدرب غير موجود")
+
+        if trainee.training_status != TrainingStatus.COMPLETED:
+            raise HTTPException(
+                400,
+                "لا يمكنك إرسال البطاقة النقابية قبل إكمال التدريب"
+            )
 
     latest = db.query(UserDocument).filter(
         UserDocument.user_id == current_user.id,
@@ -4164,17 +5512,53 @@ def download_user_document(
 @app.post("/admin/promote-trainee/{trainee_user_id}")
 def promote_trainee(trainee_user_id: str, admin=Depends(require_admin), db=Depends(get_db)):
     trainee = db.query(Trainee).filter(Trainee.user_id == trainee_user_id).first()
-    if not trainee: raise HTTPException(404, "المتدرب غير موجود")
-    if trainee.training_status != TrainingStatus.COMPLETED: raise HTTPException(400, "لا يمكن الترقية إلا بعد إكمال التدريب")
+    if not trainee:
+        raise HTTPException(404, "المتدرب غير موجود")
+
+    if trainee.training_status != TrainingStatus.COMPLETED:
+        raise HTTPException(400, "لا يمكن الترقية قبل إكمال التدريب")
+
     user = db.query(User).filter(User.id == trainee_user_id).first()
-    if not user: raise HTTPException(404, "المستخدم غير موجود")
-    user.role = UserRole.LAWYER
+    if not user:
+        raise HTTPException(404, "المستخدم غير موجود")
+
+    latest_card = db.query(UserDocument).filter(
+        UserDocument.user_id == trainee_user_id,
+        UserDocument.doc_type == DocumentType.BAR_CARD
+    ).order_by(
+        UserDocument.uploaded_at.desc(),
+        UserDocument.id.desc()
+    ).first()
+
+    if not latest_card or latest_card.is_approved != 1:
+        raise HTTPException(
+            400,
+            "يجب اعتماد أحدث بطاقة نقابية مرفوعة من الإدارة قبل الترقية"
+        )
+
     existing_lawyer = db.query(Lawyer).filter(Lawyer.user_id == user.id).first()
+
     if not existing_lawyer:
-        lawyer = Lawyer(user_id=user.id, city="غير محدد", country="غير محدد", years_experience=0, specialties="", bio="تمت الترقية من متدرب")
-        db.add(lawyer)
-    db.delete(trainee); db.commit()
-    return {"msg": f"تم ترقية {user.full_name} إلى محامٍ بنجاح", "user_id": user.id}
+        db.add(Lawyer(
+            user_id=user.id,
+            city=trainee.city or "غير محدد",
+            country=trainee.country or "غير محدد",
+            phone=trainee.phone,
+            profile_image=trainee.profile_image,
+            years_experience=0,
+            specialties=trainee.study_specialty or "",
+            bio="تمت الترقية من متدرب"
+        ))
+
+    user.role = UserRole.LAWYER
+    db.commit()
+
+    return {
+        "msg": f"تم ترقية {user.full_name} إلى محامٍ بنجاح",
+        "user_id": user.id,
+        "role": "lawyer",
+        "training_record_preserved": True
+    }
 
 @app.post("/admin/users/{user_id}/documents/{doc_id}/review")
 def review_user_document(user_id: str, doc_id: str, data: dict, admin=Depends(require_admin), db=Depends(get_db)):
@@ -4190,9 +5574,55 @@ def review_user_document(user_id: str, doc_id: str, data: dict, admin=Depends(re
     if not isinstance(approve, bool):
         raise HTTPException(400, "قرار المراجعة غير صحيح")
 
+    reason = None
+    promoted = False
+
+    if approve and doc.doc_type == DocumentType.BAR_CARD:
+        latest_card = db.query(UserDocument).filter(
+            UserDocument.user_id == user_id,
+            UserDocument.doc_type == DocumentType.BAR_CARD
+        ).order_by(
+            UserDocument.uploaded_at.desc(),
+            UserDocument.id.desc()
+        ).first()
+
+        if not latest_card or latest_card.id != doc.id:
+            raise HTTPException(
+                409,
+                "هذه ليست أحدث بطاقة نقابية مرفوعة؛ راجع أحدث مستند."
+            )
+
     if approve:
+        if doc.doc_type == DocumentType.BAR_CARD:
+            trainee = db.query(Trainee).filter(Trainee.user_id == user_id).first()
+            user = db.query(User).filter(User.id == user_id).first()
+
+            if trainee and user and user.role == UserRole.TRAINEE:
+                if trainee.training_status != TrainingStatus.COMPLETED:
+                    raise HTTPException(
+                        409,
+                        "لا يمكن اعتماد البطاقة بغرض الترقية قبل إكمال التدريب"
+                    )
+
+                lawyer = db.query(Lawyer).filter(Lawyer.user_id == user_id).first()
+                if not lawyer:
+                    db.add(Lawyer(
+                        user_id=user_id,
+                        city=trainee.city or "غير محدد",
+                        country=trainee.country or "غير محدد",
+                        phone=trainee.phone,
+                        profile_image=trainee.profile_image,
+                        years_experience=0,
+                        specialties=trainee.study_specialty or "",
+                        bio="تمت الترقية من متدرب"
+                    ))
+
+                user.role = UserRole.LAWYER
+                promoted = True
+
         doc.is_approved = 1
         doc.rejection_reason = None
+
     else:
         reason = data.get("reason")
         if not isinstance(reason, str) or not reason.strip():
@@ -4203,13 +5633,23 @@ def review_user_document(user_id: str, doc_id: str, data: dict, admin=Depends(re
         doc.is_approved = -1
         doc.rejection_reason = reason.strip()
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return {
-        "msg": "تم اعتماد المستند" if approve else "تم رفض المستند",
+        "msg": (
+            "تم اعتماد البطاقة وترقية المتدرب إلى محامٍ"
+            if promoted else
+            ("تم اعتماد المستند" if approve else "تم رفض المستند")
+        ),
         "document_id": doc.id,
         "is_approved": doc.is_approved,
-        "rejection_reason": doc.rejection_reason
+        "rejection_reason": doc.rejection_reason,
+        "promoted": promoted,
+        "user_id": user_id
     }
 
 @app.post("/admin/verify-user")
@@ -5690,3 +7130,393 @@ def admin_update_payment_network(
         "message": "تم تحديث بيانات الشبكة.",
         "network": serialize_payment_network(network),
     }
+
+
+# PROFILE CHANGE REQUEST API
+
+# PROFILE CHANGE REQUEST API
+
+PROFILE_FIELDS = {
+    "client": {
+        "full_name": ("user", "full_name"),
+        "phone": ("profile", "phone"),
+        "city": ("profile", "city"),
+        "country": ("profile", "country"),
+    },
+    "lawyer": {
+        "full_name": ("user", "full_name"),
+        "phone": ("profile", "phone"),
+        "city": ("profile", "city"),
+        "country": ("profile", "country"),
+    },
+    "trainee": {
+        "full_name": ("user", "full_name"),
+        "phone": ("profile", "phone"),
+        "city": ("profile", "city"),
+        "country": ("profile", "country"),
+        "university": ("profile", "university"),
+        "study_specialty": ("profile", "study_specialty"),
+        "education_status": ("profile", "education_status"),
+    },
+}
+
+def profile_change_role_name(role):
+    return role.value if hasattr(role, "value") else str(role)
+
+def get_profile_change_profile(db, user):
+    role = profile_change_role_name(user.role)
+    models = {
+        "client": Client,
+        "lawyer": Lawyer,
+        "trainee": Trainee,
+    }
+    model = models.get(role)
+    if model is None:
+        raise HTTPException(403, "هذا الحساب لا يملك ملفاً شخصياً قابلاً للتعديل")
+    profile = db.query(model).filter(model.user_id == user.id).first()
+    if not profile:
+        raise HTTPException(404, "الملف الشخصي غير موجود")
+    return profile
+
+@app.post("/users/me/profile-change-requests")
+def create_profile_change_request(
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    role = profile_change_role_name(current_user.role)
+    allowed = PROFILE_FIELDS.get(role)
+    if not allowed:
+        raise HTTPException(403, "غير مسموح لهذا الحساب")
+
+    changes = data.get("changes")
+    reason = str(data.get("reason") or "").strip()
+
+    if not isinstance(changes, dict) or not changes:
+        raise HTTPException(400, "يجب تحديد البيانات المطلوب تعديلها")
+    if len(changes) > len(allowed):
+        raise HTTPException(400, "عدد الحقول غير صالح")
+    if not reason or len(reason) > 2000:
+        raise HTTPException(400, "سبب التعديل مطلوب وبحد أقصى 2000 حرف")
+
+    profile = get_profile_change_profile(db, current_user)
+    clean = {}
+
+    for field, value in changes.items():
+        if field not in allowed:
+            raise HTTPException(400, f"الحقل غير مسموح: {field}")
+        if not isinstance(value, str):
+            raise HTTPException(400, "يجب إرسال قيم نصية")
+        value = value.strip()
+        if not value or len(value) > 500:
+            raise HTTPException(400, "قيمة الحقل فارغة أو طويلة جداً")
+        if field == "education_status" and value not in ("طالب جامعي", "خريج"):
+            raise HTTPException(400, "الحالة التعليمية غير صالحة")
+
+        target, attr = allowed[field]
+        current = getattr(current_user if target == "user" else profile, attr, None)
+        clean[field] = {"old": current or "", "new": value}
+
+    pending = db.query(ProfileChangeRequest).filter(
+        ProfileChangeRequest.user_id == current_user.id,
+        ProfileChangeRequest.status == "pending"
+    ).first()
+    if pending:
+        raise HTTPException(409, "لديك طلب تعديل قيد المراجعة")
+
+    request = ProfileChangeRequest(
+        user_id=current_user.id,
+        changes=json.dumps(clean, ensure_ascii=False),
+        reason=reason
+    )
+    db.add(request)
+    db.commit()
+    db.refresh(request)
+
+    return {"msg": "تم إرسال طلب التعديل إلى الإدارة", "request_id": request.id}
+
+@app.get("/users/me/profile-change-requests")
+def get_my_profile_change_requests(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    rows = db.query(ProfileChangeRequest).filter(
+        ProfileChangeRequest.user_id == current_user.id
+    ).order_by(ProfileChangeRequest.created_at.desc()).limit(50).all()
+
+    return [{
+        "id": row.id,
+        "changes": json.loads(row.changes),
+        "reason": row.reason,
+        "status": row.status,
+        "review_note": row.review_note,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "reviewed_at": row.reviewed_at.isoformat() if row.reviewed_at else None,
+    } for row in rows]
+
+@app.get("/admin/profile-change-requests")
+def admin_profile_change_requests(
+    status: str = "pending",
+    current_user=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    if status not in ("pending", "approved", "rejected", "all"):
+        raise HTTPException(400, "حالة الطلب غير صالحة")
+
+    query = db.query(ProfileChangeRequest)
+    if status != "all":
+        query = query.filter(ProfileChangeRequest.status == status)
+
+    rows = query.order_by(ProfileChangeRequest.created_at.desc()).limit(200).all()
+    result = []
+
+    for row in rows:
+        user = db.query(User).filter(User.id == row.user_id).first()
+        result.append({
+            "id": row.id,
+            "user_id": row.user_id,
+            "name": user.full_name if user else "حساب غير موجود",
+            "email": user.email if user else "",
+            "role": profile_change_role_name(user.role) if user else "",
+            "changes": json.loads(row.changes),
+            "reason": row.reason,
+            "status": row.status,
+            "review_note": row.review_note,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        })
+
+    return result
+
+@app.post("/admin/profile-change-requests/{request_id}/review")
+def review_profile_change_request(
+    request_id: str,
+    data: dict,
+    current_user=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    request = db.query(ProfileChangeRequest).filter(
+        ProfileChangeRequest.id == request_id
+    ).with_for_update().first()
+
+    if not request:
+        raise HTTPException(404, "طلب التعديل غير موجود")
+    if request.status != "pending":
+        raise HTTPException(409, "تمت مراجعة هذا الطلب سابقاً")
+
+    decision = data.get("decision")
+    note = str(data.get("note") or "").strip()
+
+    if decision not in ("approved", "rejected"):
+        raise HTTPException(400, "قرار المراجعة غير صالح")
+    if decision == "rejected" and not note:
+        raise HTTPException(400, "سبب الرفض مطلوب")
+
+    user = db.query(User).filter(User.id == request.user_id).with_for_update().first()
+    if not user:
+        raise HTTPException(404, "المستخدم غير موجود")
+
+    if decision == "approved":
+        role = profile_change_role_name(user.role)
+        allowed = PROFILE_FIELDS.get(role)
+        if not allowed:
+            raise HTTPException(409, "نوع الحساب لم يعد صالحاً لهذا الطلب")
+
+        profile = get_profile_change_profile(db, user)
+        changes = json.loads(request.changes)
+
+        for field, item in changes.items():
+            if field not in allowed or not isinstance(item, dict) or "new" not in item:
+                raise HTTPException(409, "بيانات الطلب غير صالحة")
+
+            target, attr = allowed[field]
+            obj = user if target == "user" else profile
+
+            # لا نطبق الطلب إذا تغيرت القيمة الأصلية بعد إرساله
+            if str(getattr(obj, attr, None) or "") != str(item.get("old") or ""):
+                raise HTTPException(409, "تغيرت البيانات الأصلية؛ يلزم إرسال طلب جديد")
+
+            setattr(obj, attr, item["new"])
+
+    request.status = decision
+    request.review_note = note or None
+    request.reviewed_by = current_user.id
+    request.reviewed_at = datetime.datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(500, "تعذرت معالجة طلب التعديل")
+
+    return {"msg": "تمت مراجعة طلب التعديل بنجاح", "status": decision}
+
+
+
+def _current_personal_image_profile(db, user):
+    role = profile_change_role_name(user.role)
+    if role not in ("client", "trainee"):
+        raise HTTPException(403, "هذه الخدمة مخصصة للموكلين والمتدربين")
+
+    return get_profile_change_profile(db, user)
+
+
+@app.get("/users/me/profile/image")
+def get_my_personal_profile_image(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    profile = _current_personal_image_profile(db, current_user)
+
+    if not profile.profile_image:
+        raise HTTPException(404, "الصورة الشخصية غير موجودة")
+
+    uploads_root = os.path.realpath("uploads")
+    file_path = os.path.realpath(profile.profile_image)
+
+    if os.path.commonpath([uploads_root, file_path]) != uploads_root:
+        raise HTTPException(403, "مسار الملف غير مسموح")
+
+    if not os.path.isfile(file_path):
+        raise HTTPException(404, "ملف الصورة غير موجود")
+
+    return FileResponse(file_path)
+
+
+@app.post("/users/me/profile/image")
+async def upload_my_personal_profile_image(
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    profile = _current_personal_image_profile(db, current_user)
+
+    max_size = 5 * 1024 * 1024
+    content = await file.read(max_size + 1)
+
+    if not content:
+        raise HTTPException(400, "الملف فارغ")
+
+    if len(content) > max_size:
+        raise HTTPException(413, "حجم الصورة يتجاوز 5 ميغابايت")
+
+    formats = {
+        "JPEG": ("jpg", "JPEG"),
+        "PNG": ("png", "PNG"),
+        "WEBP": ("webp", "WEBP")
+    }
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+
+            with Image.open(BytesIO(content)) as img:
+                detected_format = img.format
+
+                if detected_format not in formats:
+                    raise HTTPException(400, "صيغة الصورة غير مدعومة")
+
+                if img.width * img.height > 20_000_000:
+                    raise HTTPException(400, "أبعاد الصورة كبيرة جداً")
+
+                img.verify()
+
+            with Image.open(BytesIO(content)) as img:
+                img.load()
+                img = ImageOps.exif_transpose(img)
+
+                if detected_format == "JPEG":
+                    img = img.convert("RGB")
+
+                output = BytesIO()
+
+                if detected_format == "JPEG":
+                    img.save(output, format="JPEG", quality=90, optimize=True)
+                elif detected_format == "PNG":
+                    img.save(output, format="PNG", optimize=True)
+                else:
+                    img.save(output, format="WEBP", quality=90)
+
+                safe_content = output.getvalue()
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "ملف الصورة تالف أو غير صالح")
+
+    ext, _ = formats[detected_format]
+    os.makedirs("uploads", exist_ok=True)
+
+    filename = f"profile_{uuid.uuid4().hex}.{ext}"
+    file_path = os.path.join("uploads", filename)
+
+    old_path = profile.profile_image
+
+    try:
+        with open(file_path, "xb") as f:
+            f.write(safe_content)
+
+        profile.profile_image = file_path
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(500, "تعذر حفظ الصورة")
+
+    # حذف الصورة القديمة بعد نجاح حفظ الصورة الجديدة، إذا كانت داخل uploads.
+    if old_path:
+        try:
+            uploads_root = os.path.realpath("uploads")
+            previous = os.path.realpath(old_path)
+            if (
+                os.path.commonpath([uploads_root, previous]) == uploads_root
+                and os.path.isfile(previous)
+                and previous != os.path.realpath(file_path)
+            ):
+                os.remove(previous)
+        except (OSError, ValueError):
+            pass
+
+    return {"msg": "تم رفع الصورة الشخصية بنجاح"}
+
+
+@app.get("/users/me/profile-settings")
+def get_my_profile_settings(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    role = profile_change_role_name(current_user.role)
+    if role not in PROFILE_FIELDS:
+        raise HTTPException(403, "هذا الحساب لا يملك إعدادات ملف شخصي")
+
+    profile = get_profile_change_profile(db, current_user)
+
+    result = {
+        "role": role,
+        "full_name": current_user.full_name or "",
+        "email": current_user.email or "",
+        "phone": getattr(profile, "phone", None) or "",
+        "city": getattr(profile, "city", None) or "",
+        "country": getattr(profile, "country", None) or "",
+        "has_profile_image": bool(
+            getattr(profile, "profile_image", None)
+        ),
+    }
+
+    if role == "trainee":
+        result.update({
+            "university": profile.university or "",
+            "study_specialty": profile.study_specialty or "",
+            "education_status": profile.education_status or "",
+        })
+
+    elif role == "lawyer":
+        result.update({
+            "bio": profile.bio or "",
+            "years_experience": profile.years_experience or 0,
+            "specialties": profile.specialties or "",
+            "working_hours": profile.working_hours or "",
+        })
+
+    return result

@@ -1037,6 +1037,492 @@ button:disabled {
 }
 
 </style>
+
+<style id="legalnet-modern-messaging">
+/* LegalNet Modern Messaging */
+#tabMessaging {
+  --lm-navy:#102744;
+  --lm-navy2:#173859;
+  --lm-gold:#e9ad50;
+  --lm-gold2:#f8cc82;
+  --lm-bg:#f3f5fa;
+  --lm-border:#e5eaf1;
+  --lm-text:#24364b;
+  --lm-muted:#8290a2;
+}
+
+#tabMessaging .card {
+  border-radius:20px !important;
+  overflow:hidden;
+}
+
+#tabMessaging .card-title {
+  font-size:21px;
+  font-weight:800;
+  margin-bottom:12px;
+}
+
+#tabMessaging #legalMsgNotice {
+  margin:12px 0;
+  border-radius:12px;
+}
+
+#tabMessaging #legalMsgConversations,
+#tabMessaging #legalAdminMsgList {
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  margin-top:18px !important;
+}
+
+#tabMessaging #legalMsgConversations button,
+#tabMessaging #legalAdminMsgList button {
+  display:flex !important;
+  align-items:center;
+  width:100% !important;
+  min-height:65px;
+  padding:13px 16px !important;
+  margin:0 !important;
+  text-align:right !important;
+  border:1px solid var(--lm-border) !important;
+  border-radius:15px !important;
+  background:#fff !important;
+  color:var(--lm-text) !important;
+  box-shadow:0 3px 12px rgba(16,39,68,.045);
+  transition:all .2s ease;
+  cursor:pointer;
+}
+
+#tabMessaging #legalMsgConversations button:hover,
+#tabMessaging #legalAdminMsgList button:hover {
+  border-color:var(--lm-gold) !important;
+  transform:translateY(-1px);
+  box-shadow:0 7px 18px rgba(16,39,68,.09);
+}
+
+#tabMessaging #legalMsgActive,
+#tabMessaging #legalAdminMsgActive {
+  margin-top:22px !important;
+  padding:0 !important;
+  overflow:hidden;
+  border:1px solid var(--lm-border);
+  border-radius:19px;
+  background:#fff;
+  box-shadow:0 8px 28px rgba(16,39,68,.07);
+}
+
+#tabMessaging #legalMsgTitle,
+#tabMessaging #legalAdminMsgTitle {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:72px;
+  margin:0 !important;
+  padding:17px 20px;
+  color:#fff;
+  background:linear-gradient(115deg,var(--lm-navy),var(--lm-navy2));
+  font-size:17px;
+  font-weight:800;
+}
+
+#tabMessaging #legalMsgTitle::before,
+#tabMessaging #legalAdminMsgTitle::before {
+  content:"";
+  display:inline-flex;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:var(--lm-gold);
+  box-shadow:inset 0 0 0 5px rgba(255,255,255,.15);
+}
+
+#tabMessaging #legalMsgHistory,
+#tabMessaging #legalAdminMsgHistory {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  height:390px;
+  max-height:55vh !important;
+  overflow-y:auto;
+  padding:20px !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:
+    radial-gradient(circle at 15% 20%,rgba(233,173,80,.07),transparent 30%),
+    #f5f7fb;
+  scroll-behavior:smooth;
+}
+
+#tabMessaging .lm-message {
+  display:flex;
+  flex-direction:column;
+  width:fit-content;
+  max-width:min(78%,520px);
+  padding:11px 15px 9px;
+  border-radius:16px;
+  box-shadow:0 2px 7px rgba(16,39,68,.055);
+  overflow-wrap:anywhere;
+}
+
+#tabMessaging .lm-message.lm-mine {
+  align-self:flex-start;
+  color:#fff;
+  background:linear-gradient(135deg,#173859,#102744);
+  border-bottom-right-radius:4px;
+}
+
+#tabMessaging .lm-message.lm-theirs {
+  align-self:flex-end;
+  color:#26384c;
+  background:#fff;
+  border:1px solid #e7ebf1;
+  border-bottom-left-radius:4px;
+}
+
+#tabMessaging .lm-message strong {
+  font-size:11px;
+  font-weight:800;
+  margin-bottom:5px;
+  opacity:.82;
+}
+
+#tabMessaging .lm-message p {
+  white-space:pre-wrap;
+  margin:0;
+  line-height:1.8;
+  font-size:14px;
+}
+
+#tabMessaging .lm-message small {
+  align-self:flex-end;
+  margin-top:6px;
+  font-size:10px;
+  opacity:.68;
+  direction:ltr;
+}
+
+#tabMessaging #legalMsgText,
+#tabMessaging #legalAdminMsgText {
+  display:block;
+  width:calc(100% - 28px) !important;
+  min-height:52px;
+  max-height:140px;
+  margin:14px !important;
+  padding:14px 16px !important;
+  border:1px solid #e1e7ef !important;
+  border-radius:14px !important;
+  outline:none;
+  background:#f8f9fc !important;
+  color:#24364b !important;
+  font-size:14px;
+  line-height:1.7;
+  resize:vertical;
+  box-sizing:border-box;
+}
+
+#tabMessaging #legalMsgText:focus,
+#tabMessaging #legalAdminMsgText:focus {
+  border-color:var(--lm-gold) !important;
+  box-shadow:0 0 0 3px rgba(233,173,80,.13);
+}
+
+#tabMessaging #legalMsgActive > button,
+#tabMessaging #legalAdminMsgActive > button {
+  margin:0 14px 14px !important;
+  min-height:43px;
+  border-radius:12px !important;
+}
+
+#tabMessaging .lm-empty {
+  width:100%;
+  padding:35px 15px;
+  text-align:center;
+  color:var(--lm-muted);
+  font-size:13px;
+}
+
+#tabMessaging #legalMsgHistory::-webkit-scrollbar,
+#tabMessaging #legalAdminMsgHistory::-webkit-scrollbar {
+  width:6px;
+}
+
+#tabMessaging #legalMsgHistory::-webkit-scrollbar-thumb,
+#tabMessaging #legalAdminMsgHistory::-webkit-scrollbar-thumb {
+  background:#cbd4df;
+  border-radius:10px;
+}
+
+@media(max-width:650px) {
+  #tabMessaging .lm-message {
+    max-width:88%;
+  }
+
+  #tabMessaging #legalMsgHistory,
+  #tabMessaging #legalAdminMsgHistory {
+    height:55vh;
+    max-height:55vh !important;
+    padding:13px !important;
+  }
+
+  #tabMessaging #legalMsgTitle,
+  #tabMessaging #legalAdminMsgTitle {
+    min-height:62px;
+    padding:12px 14px;
+    font-size:15px;
+  }
+
+  #tabMessaging #legalMsgActive,
+  #tabMessaging #legalAdminMsgActive {
+    margin-top:15px !important;
+  }
+
+  #tabMessaging #legalMsgText,
+  #tabMessaging #legalAdminMsgText {
+    width:calc(100% - 20px) !important;
+    margin:10px !important;
+  }
+}
+</style>
+
+
+<style id="legalnet-message-media-style">
+#tabMessaging .lm-attachment {
+  margin-top:8px;
+  padding:9px;
+  border:1px solid rgba(128,128,128,.22);
+  border-radius:10px;
+  overflow-wrap:anywhere;
+}
+#tabMessaging .lm-attachment-button {
+  border:0;
+  background:transparent;
+  color:var(--gold,#e9ad50);
+  font-weight:700;
+  cursor:pointer;
+  text-align:right;
+}
+#tabMessaging .lm-attachment span {
+  display:block;
+  opacity:.7;
+  font-size:11px;
+  margin-top:4px;
+}
+#tabMessaging .lm-media-toolbar button:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
+</style>
+
+
+<style id="legalnet-modern-message-actions">
+.lm-message {
+  position:relative;
+  border-radius:16px;
+  transition:box-shadow .2s ease, transform .2s ease;
+}
+.lm-message-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  margin-top:9px;
+  opacity:.72;
+  transition:opacity .2s ease;
+}
+.lm-message:hover .lm-message-actions,
+.lm-message:focus-within .lm-message-actions {
+  opacity:1;
+}
+.lm-action-icon {
+  width:34px;
+  height:34px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(16,39,68,.12);
+  border-radius:11px;
+  background:rgba(255,255,255,.82);
+  color:#173859;
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.lm-action-icon:hover {
+  background:#102744;
+  color:#f8cc82;
+  border-color:#102744;
+  transform:translateY(-2px);
+}
+.lm-action-icon.lm-action-danger,
+.lm-action-icon.lm-delete-message {
+  color:#b74747;
+}
+.lm-action-icon.lm-action-danger:hover,
+.lm-action-icon.lm-delete-message:hover {
+  color:#fff;
+  background:#b74747;
+  border-color:#b74747;
+}
+.lm-dialog-backdrop {
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  background:rgba(8,20,36,.62);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+  animation:lmFadeIn .18s ease;
+}
+.lm-dialog {
+  width:min(100%,420px);
+  padding:26px;
+  border-radius:22px;
+  background:#fff;
+  box-shadow:0 24px 80px rgba(0,0,0,.24);
+  text-align:center;
+  animation:lmDialogIn .22s ease;
+}
+.lm-dialog-mark {
+  width:54px;
+  height:54px;
+  margin:0 auto 14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:17px;
+  background:#fff5e5;
+  color:#b77a27;
+  font-size:21px;
+}
+.lm-dialog-mark.is-danger {
+  color:#b74747;
+  background:#fff0f0;
+}
+.lm-dialog h3 {
+  margin:0 0 10px;
+  color:#102744;
+  font-size:19px;
+}
+.lm-dialog-description {
+  margin:0 0 20px;
+  color:#6b7280;
+  font-size:13px;
+  line-height:1.8;
+}
+.lm-dialog-input {
+  width:100%;
+  min-height:115px;
+  margin:8px 0 18px;
+  padding:13px;
+  border:1px solid #dce3ec;
+  border-radius:13px;
+  outline:none;
+  resize:vertical;
+  font:inherit;
+  color:#102744;
+  background:#f8fafc;
+  box-sizing:border-box;
+}
+.lm-dialog-input:focus {
+  border-color:#d6a04b;
+  box-shadow:0 0 0 3px rgba(233,173,80,.15);
+}
+.lm-dialog-actions {
+  display:flex;
+  gap:10px;
+}
+.lm-dialog-actions button {
+  flex:1;
+  min-height:43px;
+  border:0;
+  border-radius:12px;
+  font:inherit;
+  font-weight:700;
+  cursor:pointer;
+}
+.lm-dialog-cancel {
+  color:#42536a;
+  background:#edf1f5;
+}
+.lm-dialog-confirm {
+  color:#fff;
+  background:#173859;
+}
+.lm-dialog-confirm.is-danger {
+  background:#b74747;
+}
+@keyframes lmFadeIn {
+  from {opacity:0} to {opacity:1}
+}
+@keyframes lmDialogIn {
+  from {opacity:0;transform:translateY(10px) scale(.97)}
+  to {opacity:1;transform:translateY(0) scale(1)}
+}
+@media (max-width:700px) {
+  .lm-message-actions {opacity:1}
+  .lm-action-icon {width:38px;height:38px}
+  .lm-dialog {padding:22px 18px;border-radius:19px}
+}
+</style>
+
+
+<style id="legalnet-chat-composer">
+.lm-composer-actions {
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  margin-top:12px; direction:rtl;
+}
+.lm-composer-actions .lm-send-main {
+  min-height:44px; border:0; border-radius:13px;
+  padding:0 21px; background:#102744; color:#fff;
+  font-weight:700; cursor:pointer;
+}
+.lm-composer-actions .lm-round-action {
+  width:44px; height:44px; border:0; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:#e9ad50; color:#102744; font-size:17px;
+  cursor:pointer; box-shadow:0 4px 12px rgba(16,39,68,.12);
+}
+.lm-composer-actions .lm-round-action:disabled {
+  opacity:.45; cursor:not-allowed;
+}
+.lm-attach-wrap {position:relative;display:inline-flex}
+.lm-attach-popup {
+  display:none; position:absolute; z-index:10020;
+  right:0; bottom:54px; width:190px; padding:9px;
+  border:1px solid #e7eaf0; border-radius:18px;
+  background:#fff; box-shadow:0 12px 35px rgba(16,39,68,.18);
+}
+.lm-attach-popup.open {display:grid;gap:7px;animation:lmPopIn .16s ease-out}
+.lm-attach-option {
+  display:flex;align-items:center;gap:10px;width:100%;
+  border:0;border-radius:12px;padding:11px 12px;
+  background:#f3f5fa;color:#102744;text-align:right;
+  font-family:inherit;font-weight:700;cursor:pointer;
+}
+.lm-attach-option i {width:20px;color:#b47a25;text-align:center}
+.lm-record-stop {
+  border:0;border-radius:12px;padding:10px 13px;
+  background:#fee2e2;color:#991b1b;font-weight:700;
+}
+.lm-composer-actions button:focus-visible,
+.lm-attach-option:focus-visible {
+  outline:3px solid rgba(233,173,80,.55);outline-offset:2px;
+}
+@keyframes lmPopIn {
+  from {opacity:0;transform:translateY(7px) scale(.96)}
+  to {opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:480px) {
+  .lm-composer-actions {gap:7px}
+  .lm-composer-actions .lm-round-action {width:42px;height:42px}
+  .lm-composer-actions .lm-send-main {padding:0 15px;min-height:42px}
+}
+</style>
+
 </head>
 
 <body>
@@ -1062,8 +1548,15 @@ button:disabled {
     <nav class="tabs" id="adminTabs">
 <button class="active" data-tab="tabStats"><span class="icon"><i class="fas fa-chart-pie"></i></span> الإحصائيات</button>
 <button data-tab="tabUsers"><span class="icon"><i class="fas fa-users"></i></span> المستخدمين</button>
+<button data-tab="tabProfileChanges"><span class="icon"><i class="fas fa-user-pen"></i></span> طلبات تعديل إعدادات الحسابات</button>
 <button data-tab="tabSpecialties"><span class="icon"><i class="fas fa-folder-open"></i></span> التخصصات</button>
 <button data-tab="tabComplaints"><span class="icon"><i class="fas fa-triangle-exclamation"></i></span> الشكاوى</button>
+
+<button data-tab="tabMessaging">
+  <span class="icon"><i class="fas fa-comments"></i></span>
+  مراسلات الدعم
+</button>
+
 <button data-tab="tabNotifications"><span class="icon"><i class="fas fa-bullhorn"></i></span> الإشعارات</button>
 <button data-tab="tabActivity"><span class="icon"><i class="fas fa-clock-rotate-left"></i></span> النشاط</button>
 <button data-tab="tabAnalytics"><span class="icon"><i class="fas fa-chart-line"></i></span> التحليلات</button>
@@ -1121,7 +1614,9 @@ button:disabled {
       <table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>موثق</th><th>نشط</th><th>المستندات</th><th>ترقية</th><th>الإجراءات</th></tr></thead><tbody id="usersTable"></tbody></table>
     </div>
     <hr style="margin:24px 0;border-color:rgba(255,255,255,0.08);">
-    <h3>طلبات إغلاق الحسابات</h3>
+
+
+<h3>طلبات إغلاق الحسابات</h3>
     <button class="btn-primary" onclick="loadAccountDeletionRequests()">تحديث الطلبات</button>
     <p style="color:#cbd5e1;font-size:13px;">الموافقة تسجل اعتماد الإزالة فقط، ولا تنفذ الحذف النهائي للبيانات.</p>
     <div id="deletionRequestsMessage" class="message"></div>
@@ -1130,6 +1625,21 @@ button:disabled {
         <thead><tr><th>البريد</th><th>الدور</th><th>السبب</th><th>تاريخ الطلب</th><th>الحالة</th><th>ملاحظة الإدارة</th><th>الإجراء</th></tr></thead>
         <tbody id="accountDeletionRequestsTable"><tr><td colspan="7">جارٍ التحميل عند فتح القسم.</td></tr></tbody>
       </table>
+    </div>
+  </div>
+
+  <div id="tabProfileChanges" class="tab-content">
+    <div class="card">
+      <h3>طلبات تعديل إعدادات الحسابات</h3>
+      <p>مراجعة طلبات تعديل البيانات الشخصية للموكلين والمحامين والمتدربين.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+        <button class="btn-primary" onclick="loadProfileChangeRequests('pending')">قيد المراجعة</button>
+        <button class="btn-primary" onclick="loadProfileChangeRequests('approved')">المقبولة</button>
+        <button class="btn-primary" onclick="loadProfileChangeRequests('rejected')">المرفوضة</button>
+        <button class="btn-primary" onclick="loadProfileChangeRequests('all')">الكل</button>
+      </div>
+      <div id="profileChangeAdminMessage" class="message"></div>
+      <div id="profileChangeAdminList">جارٍ تحميل الطلبات...</div>
     </div>
   </div>
 
@@ -1145,7 +1655,67 @@ button:disabled {
     <div class="table-wrap"><table><thead><tr><th>الموضوع</th><th>الرسالة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="complaintsTable"></tbody></table></div>
   </div>
 
-  <div id="tabNotifications" class="tab-content">
+
+<div id="tabMessaging" class="tab-content">
+  <div class="card">
+    <div class="card-title">صندوق مراسلات الدعم</div>
+    <button class="btn-primary" onclick="legalAdminMsgLoad()">تحديث المحادثات</button>
+    <div id="legalAdminMsgList" style="margin-top:16px"></div>
+    <div id="legalAdminMsgActive" style="display:none;margin-top:20px">
+      <h3 id="legalAdminMsgTitle"></h3>
+      <div id="legalAdminMsgHistory"
+        style="max-height:400px;overflow-y:auto;padding:12px;
+        border:1px solid rgba(128,128,128,.2);border-radius:12px"></div>
+      <textarea id="legalAdminMsgText" rows="3" maxlength="5000"
+        placeholder="اكتب رد الإدارة..."
+        style="width:100%;padding:12px;border-radius:10px;margin-top:12px"></textarea>
+
+      <input id="legalAdminMsgFile" type="file" hidden
+        accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt,.mp3,.m4a,.mp4,.wav,.ogg,.webm,.aac"
+        onchange="legalAdminMsgFileChanged(this)">
+      <input id="legalAdminMsgImageFile" type="file" hidden accept="image/*"
+        onchange="legalAdminMsgFileChanged(this)">
+
+      <div class="lm-composer-actions">
+        <div class="lm-attach-wrap">
+          <button class="lm-round-action" type="button"
+            aria-label="المرفقات والموقع" title="المرفقات والموقع"
+            onclick="legalAdminMsgToggleAttachMenu(event)">
+            <i class="fas fa-plus"></i>
+          </button>
+          <div id="legalAdminMsgAttachMenu" class="lm-attach-popup">
+            <button class="lm-attach-option" type="button" onclick="legalAdminMsgPickImage()">
+              <i class="fas fa-image"></i> إرسال صورة
+            </button>
+            <button class="lm-attach-option" type="button" onclick="legalAdminMsgPickFile()">
+              <i class="fas fa-file"></i> إرسال ملف أو صوت
+            </button>
+            <button class="lm-attach-option" type="button" onclick="legalAdminMsgShareLocation()">
+              <i class="fas fa-location-dot"></i> مشاركة موقعي
+            </button>
+          </div>
+        </div>
+
+        <button id="legalAdminMsgRecordButton" class="lm-round-action"
+          type="button" title="تسجيل صوتي" aria-label="تسجيل صوتي"
+          onclick="legalAdminMsgRecord()">
+          <i class="fas fa-microphone"></i>
+        </button>
+        <button id="legalAdminMsgStopButton" class="lm-record-stop"
+          type="button" disabled onclick="legalAdminMsgStopRecord()">
+          إيقاف وإرسال
+        </button>
+        <small id="legalAdminMsgRecordStatus" aria-live="polite"></small>
+        <button class="lm-send-main" type="button" onclick="legalAdminMsgSend()">
+          <i class="fas fa-paper-plane"></i> إرسال الرد
+        </button>
+      </div>
+      <button class="btn-sm btn-reject" onclick="legalAdminMsgClose()">إغلاق المحادثة</button>
+    </div>
+  </div>
+</div>
+
+<div id="tabNotifications" class="tab-content">
     <div class="form-group"><label>العنوان</label><input type="text" id="notifTitle"></div>
     <div class="form-group"><label>المحتوى</label><textarea id="notifContent" rows="3"></textarea></div>
     <button class="btn-primary" onclick="sendBroadcast()">📢 إرسال للجميع</button>
@@ -1523,6 +2093,7 @@ button:disabled {
       const id = this.dataset.tab;
       document.getElementById(id).classList.add('active');
       if (id === 'tabUsers') loadAccountDeletionRequests();
+      if (id === 'tabProfileChanges') loadProfileChangeRequests('pending');
       if (id === 'tabAnalytics') loadAnalytics();
       if (id === 'tabPayments') { loadInvoices(); loadFee(); }
       if (id === 'tabAudit') loadAudit();
@@ -1846,10 +2417,26 @@ button:disabled {
 
   async function promoteTrainee(id) {
     if (!confirm('ترقية هذا المتدرب إلى محامٍ؟')) return;
+
     try {
-      await fetch('/admin/promote-trainee/' + id, { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } });
-      loadUsers();
-    } catch(e) {}
+      const response = await fetch('/admin/promote-trainee/' + id, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const message = result.detail || result.msg || 'تعذرت ترقية المتدرب';
+        alert('فشلت الترقية: ' + message);
+        return;
+      }
+
+      alert(result.msg || 'تمت ترقية المتدرب بنجاح');
+      await loadUsers();
+    } catch (e) {
+      alert('تعذر الاتصال بالخادم أثناء الترقية');
+    }
   }
 
   async function activateUser(id) {
@@ -2430,8 +3017,21 @@ button:disabled {
         body: JSON.stringify({ approve: approve, reason: reason })
       });
       if (res.ok) {
-        alert('✅ تم تحديث حالة المستند');
-        loadAudit();
+        const result = await res.json();
+
+        if (result.promoted) {
+          alert('✅ تم اعتماد البطاقة النقابية وترقية المتدرب إلى محامٍ بنجاح.');
+        } else if (approve) {
+          alert('✅ تم اعتماد المستند بنجاح.');
+        } else {
+          alert('تم رفض المستند وحفظ سبب الرفض.');
+        }
+
+        await loadAudit();
+
+        if (typeof loadUsers === 'function') {
+          await loadUsers();
+        }
       } else {
         const err = await res.json();
         alert('❌ ' + (err.detail || 'فشل التحديث'));
@@ -2858,6 +3458,529 @@ finishWalletRequest(requestId);
     }
   }
 
+
+
+  async function loadProfileChangeRequests(status='pending') {
+    const box = document.getElementById('profileChangeAdminList');
+    const message = document.getElementById('profileChangeAdminMessage');
+    if (!box) return;
+    box.textContent = 'جارٍ تحميل الطلبات...';
+
+    try {
+      const response = await fetch('/admin/profile-change-requests?status=' + encodeURIComponent(status), {
+        headers: {'Authorization': 'Bearer ' + token}
+      });
+      const rows = await response.json();
+      if (!response.ok) throw new Error(rows.detail || 'تعذر تحميل الطلبات');
+
+      box.replaceChildren();
+      if (!rows.length) {
+        box.textContent = 'لا توجد طلبات في هذه الحالة.';
+        return;
+      }
+
+      const labels = {
+        full_name:'الاسم الكامل', phone:'الهاتف', city:'المدينة',
+        country:'الدولة', university:'الجامعة',
+        study_specialty:'التخصص الدراسي', education_status:'الحالة التعليمية'
+      };
+
+      rows.forEach(row => {
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:16px;margin:14px 0;border:1px solid rgba(255,255,255,.2);border-radius:12px';
+
+        const heading = document.createElement('h4');
+        heading.textContent = row.name + ' — ' + row.role + ' — ' + row.email;
+        card.appendChild(heading);
+
+        Object.entries(row.changes || {}).forEach(([key, value]) => {
+          const line = document.createElement('p');
+          line.textContent = (labels[key] || key) + ': ' +
+            String(value.old ?? '') + ' ← ' + String(value.new ?? '');
+          card.appendChild(line);
+        });
+
+        const reason = document.createElement('p');
+        reason.textContent = 'سبب الطلب: ' + (row.reason || '');
+        card.appendChild(reason);
+
+        if (row.status === 'pending') {
+          const note = document.createElement('textarea');
+          note.maxLength = 2000;
+          note.placeholder = 'ملاحظة الإدارة، وهي مطلوبة عند الرفض';
+          note.style.cssText = 'width:100%;min-height:65px;margin:8px 0';
+          card.appendChild(note);
+
+          const approve = document.createElement('button');
+          approve.className = 'btn-primary';
+          approve.textContent = 'الموافقة على التعديل';
+          approve.onclick = () => reviewProfileChange(row.id, 'approved', note.value);
+
+          const reject = document.createElement('button');
+          reject.className = 'btn-primary';
+          reject.style.marginRight = '8px';
+          reject.textContent = 'رفض الطلب';
+          reject.onclick = () => reviewProfileChange(row.id, 'rejected', note.value);
+
+          card.append(approve, reject);
+        } else {
+          const statusLine = document.createElement('p');
+          statusLine.textContent = 'الحالة: ' + row.status +
+            (row.review_note ? ' — ملاحظة: ' + row.review_note : '');
+          card.appendChild(statusLine);
+        }
+
+        box.appendChild(card);
+      });
+    } catch (error) {
+      box.textContent = error.message;
+    }
+  }
+
+  async function reviewProfileChange(id, decision, note) {
+    const message = document.getElementById('profileChangeAdminMessage');
+    if (decision === 'rejected' && !note.trim()) {
+      message.textContent = 'اكتب سبب الرفض أولاً.';
+      return;
+    }
+
+    try {
+      const response = await fetch('/admin/profile-change-requests/' + encodeURIComponent(id) + '/review', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({decision, note})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || 'تعذرت مراجعة الطلب');
+
+      message.textContent = result.msg || 'تمت مراجعة الطلب.';
+      await loadProfileChangeRequests('pending');
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  }
+
 </script>
+
+<script>
+(() => {
+  const auth = () => ({
+    'Authorization': 'Bearer ' + localStorage.getItem('token'),
+    'Content-Type': 'application/json'
+  });
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+  let activeId = null;
+
+  async function api(url, options={}) {
+    const r = await fetch(url, {...options, headers:{...auth(), ...(options.headers||{})}});
+    let data = {};
+    try { data = await r.json(); } catch (_) {}
+    if (!r.ok) throw new Error(data.detail || 'تعذر تنفيذ الطلب');
+    return data;
+  }
+
+  window.legalAdminMsgLoad = async function() {
+    const box = document.getElementById('legalAdminMsgList');
+    box.innerHTML = '<p>جاري التحميل...</p>';
+    try {
+      const rows = await api('/admin/messaging/support-conversations');
+      box.innerHTML = rows.map(c => `
+        <button class="btn-primary" style="display:block;width:100%;margin:8px 0;text-align:right"
+          data-id="${esc(c.id)}" data-title="${esc(c.title)}">
+          ${esc(c.title)} — ${c.status === 'open' ? 'مفتوحة' : 'مغلقة'}
+        </button>`).join('') || '<p>لا توجد محادثات دعم.</p>';
+      box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        legalAdminMsgOpen(b.dataset.id, b.dataset.title);
+      }));
+    } catch(e) { box.textContent = e.message; }
+  };
+
+  window.legalAdminMsgOpen = async function(id, title) {
+    activeId = id;
+    document.getElementById('legalAdminMsgActive').style.display = 'block';
+    document.getElementById('legalAdminMsgTitle').textContent = title;
+    await legalAdminMsgRefresh();
+  };
+
+
+  let legalAdminMediaRecorder = null;
+  let legalAdminMediaStream = null;
+  let legalAdminMediaChunks = [];
+
+  async function legalAdminMediaUpload(file, sourceInput=null) {
+    if (!activeId || !file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      alert('حجم الملف يتجاوز الحد المسموح (15 ميغابايت)');
+      return;
+    }
+
+    const form = new FormData();
+    form.append('upload', file, file.name);
+    form.append('caption', '');
+
+    try {
+      const headers = auth();
+      delete headers['Content-Type'];
+      const response = await fetch(
+        '/messaging/' + encodeURIComponent(activeId) + '/attachments',
+        {method:'POST', headers, body:form}
+      );
+      let result = {};
+      try { result = await response.json(); } catch (_) {}
+      if (!response.ok) {
+        throw new Error(result.detail || 'تعذر رفع المرفق');
+      }
+
+      if (!result.message_id || !result.attachment) {
+        throw new Error('استجابة الخادم لا تحتوي على بيانات المرفق');
+      }
+
+      alert('تم إرسال المرفق بنجاح');
+      const input = sourceInput || document.getElementById('legalAdminMsgFile');
+      if (input) input.value = '';
+
+      const box = document.getElementById('legalAdminMsgHistory');
+      box.querySelector('.lm-empty')?.remove();
+
+      const date = new Date();
+      const time = date.toLocaleString('ar', {
+        hour:'2-digit', minute:'2-digit',
+        day:'2-digit', month:'short'
+      });
+
+      const node = document.createElement('div');
+      node.className = 'lm-message lm-mine';
+      node.innerHTML = `
+        <strong>الإدارة</strong>
+        <p>أرسل مرفقاً</p>
+        ${legalAdminAttachmentMarkup([result.attachment])}
+        <div class="lm-message-actions">
+          <button type="button" class="lm-action-icon lm-action-danger lm-admin-delete-message"
+            data-message-id="${esc(result.message_id)}"
+            title="حذف الرسالة نهائياً" aria-label="حذف الرسالة نهائياً">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+        <small>${esc(time)}</small>
+      `;
+
+      box.appendChild(node);
+      legalAdminMsgWireAttachments(node);
+      box.scrollTop = box.scrollHeight;
+
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+
+  window.legalAdminMsgPickImage = function() {
+    document.getElementById('legalAdminMsgAttachMenu')?.classList.remove('open');
+    document.getElementById('legalAdminMsgImageFile')?.click();
+  };
+
+  window.legalAdminMsgToggleAttachMenu = function(event) {
+    event.stopPropagation();
+    document.getElementById('legalAdminMsgAttachMenu')?.classList.toggle('open');
+  };
+
+  window.legalAdminMsgShareLocation = function() {
+    document.getElementById('legalAdminMsgAttachMenu')?.classList.remove('open');
+    if (!activeId) return alert('افتح محادثة أولاً');
+    if (!navigator.geolocation) return alert('مشاركة الموقع غير مدعومة');
+    if (!confirm('هل توافق على مشاركة موقعك الحالي مع صاحب المحادثة؟')) return;
+
+    alert('جارٍ تحديد موقعك...');
+    navigator.geolocation.getCurrentPosition(async position => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const input = document.getElementById('legalAdminMsgText');
+      input.value = 'موقعي الحالي: https://www.google.com/maps?q=' +
+        encodeURIComponent(lat + ',' + lon);
+      await window.legalAdminMsgSend();
+    }, error => {
+      const messages = {
+        1:'لم تسمح بالوصول إلى الموقع',
+        2:'تعذر تحديد الموقع حالياً',
+        3:'انتهت مهلة تحديد الموقع'
+      };
+      alert(messages[error.code] || 'تعذر تحديد الموقع');
+    }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  };
+
+  document.addEventListener('click', event => {
+    const menu = document.getElementById('legalAdminMsgAttachMenu');
+    if (menu && !event.target.closest('.lm-attach-wrap')) {
+      menu.classList.remove('open');
+    }
+  });
+
+  window.legalAdminMsgPickFile = function() {
+    document.getElementById('legalAdminMsgAttachMenu')?.classList.remove('open');
+    const input = document.getElementById('legalAdminMsgFile');
+    if (input) input.click();
+  };
+
+  window.legalAdminMsgFileChanged = async function(input) {
+    if (input.files && input.files[0]) {
+      await legalAdminMediaUpload(input.files[0], input);
+    }
+  };
+
+  window.legalAdminMsgRecord = async function() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+          typeof MediaRecorder === 'undefined') {
+        throw new Error('التسجيل الصوتي غير مدعوم في هذا المتصفح');
+      }
+
+      legalAdminMediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+      let mime = '';
+      for (const candidate of [
+        'audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'
+      ]) {
+        if (MediaRecorder.isTypeSupported(candidate)) {
+          mime = candidate;
+          break;
+        }
+      }
+
+      legalAdminMediaChunks = [];
+      legalAdminMediaRecorder = new MediaRecorder(
+        legalAdminMediaStream,
+        mime ? {mimeType:mime} : undefined
+      );
+      legalAdminMediaRecorder.ondataavailable = event => {
+        if (event.data && event.data.size) legalAdminMediaChunks.push(event.data);
+      };
+      legalAdminMediaRecorder.onstop = async () => {
+        try {
+          const type = legalAdminMediaRecorder.mimeType || 'audio/webm';
+          const ext = type.includes('mp4') ? 'm4a'
+            : type.includes('ogg') ? 'ogg' : 'webm';
+          const blob = new Blob(legalAdminMediaChunks, {type});
+          const file = new File(
+            [blob],
+            'legalnet-recording-' + Date.now() + '.' + ext,
+            {type}
+          );
+          await legalAdminMediaUpload(file);
+        } finally {
+          if (legalAdminMediaStream) {
+            legalAdminMediaStream.getTracks().forEach(track => track.stop());
+          }
+          legalAdminMediaStream = null;
+          legalAdminMediaRecorder = null;
+          legalAdminMediaChunks = [];
+          const status = document.getElementById('legalAdminMsgRecordStatus');
+          if (status) status.textContent = '';
+        }
+      };
+      legalAdminMediaRecorder.start();
+      const status = document.getElementById('legalAdminMsgRecordStatus');
+      if (status) status.textContent = 'جارٍ التسجيل...';
+      document.getElementById('legalAdminMsgRecordButton').disabled = true;
+      document.getElementById('legalAdminMsgStopButton').disabled = false;
+    } catch (error) {
+      alert(error.message);
+      if (legalAdminMediaStream) {
+        legalAdminMediaStream.getTracks().forEach(track => track.stop());
+        legalAdminMediaStream = null;
+      }
+    }
+  };
+
+  window.legalAdminMsgStopRecord = function() {
+    if (legalAdminMediaRecorder &&
+        legalAdminMediaRecorder.state !== 'inactive') {
+      legalAdminMediaRecorder.stop();
+    }
+    document.getElementById('legalAdminMsgRecordButton').disabled = false;
+    document.getElementById('legalAdminMsgStopButton').disabled = true;
+  };
+
+  function legalAdminAttachmentMarkup(attachments) {
+    if (!Array.isArray(attachments)) return '';
+    return attachments.map(a => `
+      <div class="lm-attachment">
+        <button type="button" class="lm-attachment-button"
+          data-lm-attachment="${esc(a.id)}"
+          data-lm-type="${esc(a.content_type)}"
+          data-lm-name="${esc(a.filename)}">
+          📎 ${esc(a.filename)}
+        </button>
+        <span>${(Number(a.size_bytes || 0) / 1024).toFixed(1)} KB</span>
+        <div class="lm-attachment-preview"></div>
+      </div>
+    `).join('');
+  }
+
+  async function legalAdminMsgOpenAttachment(id, type, filename, container) {
+    try {
+      const headers = auth();
+      delete headers['Content-Type'];
+      const response = await fetch(
+        '/messaging/attachments/' + encodeURIComponent(id),
+        {headers}
+      );
+      if (!response.ok) {
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+        throw new Error(data.detail || 'تعذر تحميل المرفق');
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const preview = container.querySelector('.lm-attachment-preview');
+      preview.innerHTML = '';
+
+      if (type.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = objectUrl;
+        img.alt = filename;
+        img.style.cssText = 'max-width:100%;max-height:260px;border-radius:10px;margin-top:8px';
+        preview.appendChild(img);
+      } else if (type.startsWith('audio/')) {
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = objectUrl;
+        audio.style.cssText = 'width:100%;margin-top:8px';
+        preview.appendChild(audio);
+        audio.play().catch(() => {});
+      } else {
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  function legalAdminMsgWireAttachments(box) {
+    box.querySelectorAll('[data-lm-attachment]').forEach(button => {
+      button.addEventListener('click', () => {
+        legalAdminMsgOpenAttachment(
+          button.dataset.lmAttachment,
+          button.dataset.lmType || '',
+          button.dataset.lmName || 'attachment',
+          button.closest('.lm-attachment')
+        );
+      });
+    });
+  }
+
+
+
+  function legalAdminMsgDialog({title, danger=false}) {
+    return new Promise(resolve => {
+      document.querySelector('.lm-dialog-backdrop')?.remove();
+      const overlay = document.createElement('div');
+      overlay.className = 'lm-dialog-backdrop';
+      overlay.innerHTML = `
+        <div class="lm-dialog" role="dialog" aria-modal="true">
+          <div class="lm-dialog-mark is-danger"><i class="fas fa-trash-alt"></i></div>
+          <h3>${title}</h3>
+          <p class="lm-dialog-description">سيتم حذف الرسالة ومرفقاتها نهائياً.</p>
+          <div class="lm-dialog-actions">
+            <button type="button" class="lm-dialog-cancel">إلغاء</button>
+            <button type="button" class="lm-dialog-confirm is-danger">حذف نهائياً</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      const finish = result => { overlay.remove(); resolve(result); };
+      overlay.querySelector('.lm-dialog-cancel').onclick = () => finish(false);
+      overlay.querySelector('.lm-dialog-confirm').onclick = () => finish(true);
+      overlay.addEventListener('click', event => {
+        if (event.target === overlay) finish(false);
+      });
+      overlay.addEventListener('keydown', event => {
+        if (event.key === 'Escape') finish(false);
+      });
+    });
+  }
+
+  async function legalAdminMsgDelete(messageId) {
+    if (!await legalAdminMsgDialog({title:'حذف رسالة الدعم نهائياً', danger:true})) return;
+
+    try {
+      await api(
+        '/admin/messaging/' + encodeURIComponent(activeId) + '/messages/' + encodeURIComponent(messageId),
+        {method: 'DELETE'}
+      );
+      await legalAdminMsgRefresh();
+      alert('تم حذف الرسالة نهائياً');
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const remove = event.target.closest('#legalAdminMsgHistory .lm-admin-delete-message');
+    if (remove) legalAdminMsgDelete(remove.dataset.messageId);
+  });
+
+  async function legalAdminMsgRefresh() {
+    if (!activeId) return;
+    try {
+      const rows = await api('/messaging/' + encodeURIComponent(activeId) + '/messages');
+      const box = document.getElementById('legalAdminMsgHistory');
+      box.innerHTML = rows.map(m => {
+        const mine = m.sender_id === localStorage.getItem('userId');
+        const date = m.created_at ? new Date(m.created_at) : null;
+        const time = date && !isNaN(date)
+          ? date.toLocaleString('ar', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})
+          : '';
+        return `
+          <div class="lm-message ${mine ? 'lm-mine' : 'lm-theirs'}">
+            <strong>${esc(mine ? 'الإدارة' : (m.sender_name || 'المستخدم'))}</strong>
+            <p>${esc(m.content)}</p>
+            ${legalAdminAttachmentMarkup(m.attachments)}
+            <div class="lm-message-actions">
+              <button type="button" class="lm-action-icon lm-action-danger lm-admin-delete-message"
+                data-message-id="${esc(m.id)}" title="حذف الرسالة نهائياً" aria-label="حذف الرسالة نهائياً">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+            <small>${esc(time)}</small>
+          </div>`;
+      }).join('') || '<div class="lm-empty">لا توجد رسائل في هذه المحادثة.</div>';
+      legalAdminMsgWireAttachments(box);
+      box.scrollTop = box.scrollHeight;
+    } catch(e) { document.getElementById('legalAdminMsgHistory').textContent = e.message; }
+  }
+
+  window.legalAdminMsgSend = async function() {
+    const input = document.getElementById('legalAdminMsgText');
+    const content = input.value.trim();
+    if (!content || !activeId) return;
+    try {
+      await api('/messaging/' + encodeURIComponent(activeId) + '/messages', {
+        method:'POST', body:JSON.stringify({content})
+      });
+      input.value = '';
+      await legalAdminMsgRefresh();
+    } catch(e) { alert(e.message); }
+  };
+
+  window.legalAdminMsgClose = async function() {
+    if (!activeId || !confirm('هل تريد إغلاق محادثة الدعم؟')) return;
+    try {
+      await api('/admin/messaging/' + encodeURIComponent(activeId) + '/close', {method:'PUT'});
+      document.getElementById('legalAdminMsgActive').style.display = 'none';
+      activeId = null;
+      await legalAdminMsgLoad();
+    } catch(e) { alert(e.message); }
+  };
+})();
+</script>
+
 </body>
 </html>
