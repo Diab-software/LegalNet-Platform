@@ -891,6 +891,12 @@ class ProfileChangeRequest(Base):
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
 
 
+# PostgreSQL advisory lock: serialize all schema initialization.
+_DATABASE_INIT_LOCK_CONNECTION = engine.connect()
+_DATABASE_INIT_LOCK_CONNECTION.execute(
+    text("SELECT pg_advisory_lock(20261226, 1)")
+)
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -6379,6 +6385,14 @@ class PlatformWithdrawal(Base):
 
 
 Base.metadata.create_all(bind=engine)
+
+# Release schema initialization lock after the final model registration.
+_DATABASE_INIT_LOCK_CONNECTION.execute(
+    text("SELECT pg_advisory_unlock(20261226, 1)")
+)
+_DATABASE_INIT_LOCK_CONNECTION.commit()
+_DATABASE_INIT_LOCK_CONNECTION.close()
+
 
 def get_platform_fee_percentage(db=None):
     if db is None:
