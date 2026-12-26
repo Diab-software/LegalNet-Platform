@@ -15,11 +15,11 @@ import urllib.error
 from email.message import EmailMessage
 from io import BytesIO
 from PIL import Image, ImageOps
-from pypdf import PdfReader
 from dotenv import load_dotenv
 from passlib.context import CryptContext
 from typing import Optional, List
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import InvalidTokenError
 from datetime import timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from cryptography.fernet import Fernet, InvalidToken
@@ -37,23 +37,11 @@ Base = declarative_base()
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 
-def is_valid_pdf(content: bytes) -> bool:
-    try:
-        if not content.startswith(b"%PDF-"):
-            return False
-
-        reader = PdfReader(BytesIO(content), strict=True)
-
-        if reader.is_encrypted:
-            return False
-
-        if len(reader.pages) < 1:
-            return False
-
-        return True
-
-    except Exception:
+def has_pdf_markers(content: bytes) -> bool:
+    if not content.startswith(b"%PDF-"):
         return False
+
+    return b"%%EOF" in content[-1024:]
 
 
 # ============================================================
@@ -1116,7 +1104,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             or token_version < 0
         ):
             raise HTTPException(401, "توكن غير صالح")
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(401, "توكن غير صالح")
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
@@ -1782,8 +1770,8 @@ async def register(
                 raise HTTPException(413, "حجم المستند يتجاوز 5 ميغابايت")
 
             if content.startswith(b"%PDF-"):
-                if not is_valid_pdf(content):
-                    raise HTTPException(400, "ملف PDF تالف أو غير صالح")
+                if not has_pdf_markers(content):
+                    raise HTTPException(400, "ملف PDF لا يحتوي على مؤشرات الصيغة الأساسية")
 
                 extension = "pdf"
 
@@ -3373,8 +3361,8 @@ async def upload_consultation_file(
     extension = None
 
     if content.startswith(b"%PDF-"):
-        if not is_valid_pdf(content):
-            raise HTTPException(400, "ملف PDF تالف أو غير صالح")
+        if not has_pdf_markers(content):
+            raise HTTPException(400, "ملف PDF لا يحتوي على مؤشرات الصيغة الأساسية")
 
         detected_format = "PDF"
         extension = "pdf"
@@ -4154,8 +4142,8 @@ async def submit_training_assignment(
         extension = None
 
         if raw.startswith(b"%PDF-"):
-            if not is_valid_pdf(raw):
-                raise HTTPException(400, "ملف PDF تالف أو غير صالح")
+            if not has_pdf_markers(raw):
+                raise HTTPException(400, "ملف PDF لا يحتوي على مؤشرات الصيغة الأساسية")
             extension = "pdf"
         else:
             try:
@@ -5383,8 +5371,8 @@ async def upload_my_document(
             raise HTTPException(413, "حجم الملف يتجاوز 5 ميغابايت")
 
         if content.startswith(b"%PDF-"):
-            if not is_valid_pdf(content):
-                raise HTTPException(400, "ملف PDF تالف أو غير صالح")
+            if not has_pdf_markers(content):
+                raise HTTPException(400, "ملف PDF لا يحتوي على مؤشرات الصيغة الأساسية")
 
             extension = "pdf"
         else:
