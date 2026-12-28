@@ -746,6 +746,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
   المراسلات
 </button>
 
+<button data-tab="tabCommunity">
+  <span class="icon"><i class="fas fa-scale-balanced"></i></span>
+  المجتمع القانوني
+</button>
 <button data-tab="tabWallet"><span class="icon"><i class="fas fa-wallet"></i></span> محفظتي</button>
       <button data-tab="tabAccountSettings"><span class="icon"><i class="fas fa-gear"></i></span> إعدادات الحساب</button>
     </nav>
@@ -984,6 +988,67 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <div id="deletionRequestMessage" class="message"></div>
       </div>
     </section>
+
+<section id="tabCommunity" class="tab-content">
+  <div class="card">
+    <div class="card-title">
+      <i class="fas fa-scale-balanced"></i>
+      المجتمع القانوني
+    </div>
+
+    <p style="color:#66758a;line-height:1.8">
+      مساحة لمتابعة القضايا القانونية ومناقشتها وتبادل الآراء
+      مع أعضاء المجتمع القانوني.
+    </p>
+
+    <div id="communityMessage" class="message" aria-live="polite"></div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0">
+      <input id="communitySearch" type="search"
+        placeholder="ابحث في القضايا القانونية..."
+        maxlength="150"
+        style="flex:1;min-width:180px;padding:12px;border:1px solid #d9e0e9;border-radius:10px">
+
+      <select id="communityCategory"
+        style="padding:12px;border:1px solid #d9e0e9;border-radius:10px">
+        <option value="">جميع أنواع القضايا</option>
+        <option value="مدنية">مدنية</option>
+        <option value="جنائية">جنائية</option>
+        <option value="تجارية">تجارية</option>
+        <option value="أسرية">أسرية</option>
+        <option value="إدارية">إدارية</option>
+        <option value="عمالية">عمالية</option>
+        <option value="دستورية">دستورية</option>
+        <option value="أخرى">أخرى</option>
+      </select>
+
+      <select id="communitySort"
+        style="padding:12px;border:1px solid #d9e0e9;border-radius:10px">
+        <option value="latest">الأحدث</option>
+        <option value="popular">الأكثر تفاعلاً</option>
+      </select>
+
+      <button type="button" class="btn-primary"
+        data-community-action="search">بحث</button>
+
+      <button type="button" class="btn-primary"
+        data-community-action="refresh">تحديث</button>
+    </div>
+
+    <div id="communityPosts" aria-live="polite">
+      جارٍ تحميل المجتمع القانوني...
+    </div>
+
+    <div style="text-align:center;margin:20px">
+      <button type="button" class="btn-primary"
+        id="communityLoadMore"
+        data-community-action="more" hidden>
+        تحميل المزيد
+      </button>
+    </div>
+  </div>
+</section>
+
   </main>
 </div>
 
@@ -2410,6 +2475,549 @@ button:disabled{opacity:.55;cursor:not-allowed}
     const role = document.body.dataset.role;
     if (role) legalMsgLoad();
   });
+})();
+</script>
+
+
+<script>
+(() => {
+  "use strict";
+
+  const communityToken = localStorage.getItem("token");
+  const communityRoot = document.getElementById("tabCommunity");
+  if (!communityRoot) return;
+
+  const communityPosts = document.getElementById("communityPosts");
+  const communityMessage = document.getElementById("communityMessage");
+  const communityMore = document.getElementById("communityLoadMore");
+
+  let communityOffset = 0;
+  let communityTotal = 0;
+  let communityLoaded = false;
+  let communityBusy = false;
+  const communityLimit = 20;
+
+  function communityEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[ch]);
+  }
+
+  function communityNotice(message, error = false) {
+    communityMessage.textContent = message;
+    communityMessage.style.color = error ? "#b94048" : "#26734d";
+  }
+
+  async function communityRequest(url, options = {}) {
+    if (!communityToken) {
+      throw new Error("انتهت جلسة الدخول. يرجى تسجيل الدخول مجدداً.");
+    }
+
+    const headers = {
+      "Authorization": "Bearer " + communityToken,
+      ...(options.headers || {})
+    };
+
+    const response = await fetch(url, {...options, headers});
+    let data = {};
+
+    try {
+      data = await response.json();
+    } catch (_) {}
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || data.message || "تعذر تنفيذ الطلب"
+      );
+    }
+
+    return data;
+  }
+
+  function communityDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? ""
+      : date.toLocaleString("ar");
+  }
+
+  function communityAuthor(author) {
+    if (!author) return "عضو في المجتمع";
+
+    const role = {
+      lawyer: "محامٍ",
+      trainee: "متدرب",
+      client: "موكل"
+    }[author.role] || "عضو";
+
+    return communityEscape(author.full_name || "عضو")
+      + " · " + role
+      + (author.city ? " · " + communityEscape(author.city) : "");
+  }
+
+  function communityPostCard(post) {
+    const tags = Array.isArray(post.tags) ? post.tags : [];
+
+    return `
+      <article class="card community-post"
+        data-post-id="${communityEscape(post.id)}"
+        style="margin:14px 0;border:1px solid #e1e7ef">
+
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span style="color:#b17b29;font-weight:bold">
+            ${communityEscape(post.category || "قضية قانونية")}
+          </span>
+
+          <small style="color:#718096">
+            ${communityDate(post.created_at)}
+          </small>
+        </div>
+
+        <h3 style="color:#173859;margin:12px 0">
+          ${communityEscape(post.title)}
+        </h3>
+
+        <div style="color:#526174;font-size:14px">
+          ${communityAuthor(post.author)}
+        </div>
+
+        <p style="white-space:pre-wrap;line-height:1.9;margin:14px 0">
+          ${communityEscape(post.body)}
+        </p>
+
+        ${post.legal_question ? `
+          <div style="background:#f3f5fa;padding:12px;border-radius:10px">
+            <strong>السؤال القانوني:</strong><br>
+            ${communityEscape(post.legal_question)}
+          </div>
+        ` : ""}
+
+        ${tags.length ? `
+          <div style="margin:12px 0">
+            ${tags.map(tag => `
+              <span style="display:inline-block;background:#f3f5fa;padding:5px 9px;margin:3px;border-radius:8px">
+                #${communityEscape(tag)}
+              </span>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn-primary"
+            data-community-action="like"
+            data-id="${communityEscape(post.id)}">
+            ${post.is_liked ? "إلغاء الإعجاب" : "إعجاب"}
+            (${Number(post.reactions_count || 0)})
+          </button>
+
+          <button class="btn-primary"
+            data-community-action="bookmark"
+            data-id="${communityEscape(post.id)}">
+            ${post.is_bookmarked ? "إزالة من المحفوظات" : "حفظ"}
+          </button>
+
+          <button class="btn-primary"
+            data-community-action="details"
+            data-id="${communityEscape(post.id)}">
+            التعليقات والمرفقات
+            (${Number(post.comments_count || 0)})
+          </button>
+
+          <button class="btn-primary"
+            data-community-action="report"
+            data-id="${communityEscape(post.id)}">
+            إبلاغ
+          </button>
+        </div>
+
+        <div class="community-details"
+          id="communityDetails-${communityEscape(post.id)}"
+          hidden
+          style="margin-top:18px;padding-top:14px;border-top:1px solid #e1e7ef">
+        </div>
+      </article>
+    `;
+  }
+
+  async function communityLoad(reset = true) {
+    if (communityBusy) return;
+
+    communityBusy = true;
+
+    if (reset) {
+      communityOffset = 0;
+      communityPosts.textContent = "جارٍ تحميل القضايا...";
+    }
+
+    try {
+      const q = document.getElementById("communitySearch").value.trim();
+      const category = document.getElementById("communityCategory").value;
+      const sort = document.getElementById("communitySort").value;
+
+      const params = new URLSearchParams({
+        q,
+        category,
+        sort,
+        limit: String(communityLimit),
+        offset: String(communityOffset)
+      });
+
+      const data = await communityRequest(
+        "/api/community/posts?" + params.toString()
+      );
+
+      communityTotal = Number(data.total || 0);
+      const posts = Array.isArray(data.posts) ? data.posts : [];
+
+      if (reset) {
+        communityPosts.innerHTML = "";
+      }
+
+      if (!posts.length && reset) {
+        communityPosts.textContent = "لا توجد قضايا مطابقة حالياً.";
+      } else if (posts.length) {
+        communityPosts.insertAdjacentHTML(
+          "beforeend",
+          posts.map(communityPostCard).join("")
+        );
+      }
+
+      communityOffset += posts.length;
+      communityMore.hidden = communityOffset >= communityTotal;
+      communityLoaded = true;
+      communityNotice("");
+
+    } catch (error) {
+      communityNotice(error.message, true);
+
+      if (reset) {
+        communityPosts.textContent = "تعذر تحميل المنشورات.";
+      }
+    } finally {
+      communityBusy = false;
+    }
+  }
+
+  function communityRenderComments(comments, parentId = null, depth = 0) {
+    const children = comments.filter(comment =>
+      (comment.parent_id || null) === parentId
+    );
+
+    return children.map(comment => `
+      <div style="margin:12px 0;padding:12px;background:#f7f9fc;border-radius:10px;margin-right:${Math.min(depth * 15, 60)}px">
+
+        <strong>${communityAuthor(comment.author)}</strong>
+
+        <small style="color:#718096">
+          · ${communityDate(comment.created_at)}
+        </small>
+
+        <p style="white-space:pre-wrap;line-height:1.8">
+          ${communityEscape(comment.body)}
+        </p>
+
+        <button type="button" class="btn-primary"
+          data-community-action="reply"
+          data-id="${communityEscape(comment.id)}"
+          data-post="${communityEscape(comment.post_id)}">
+          رد
+        </button>
+
+        <button type="button" class="btn-primary"
+          data-community-action="report-comment"
+          data-id="${communityEscape(comment.id)}">
+          إبلاغ
+        </button>
+
+        <div id="communityReply-${communityEscape(comment.id)}"></div>
+
+        ${communityRenderComments(comments, comment.id, depth + 1)}
+      </div>
+    `).join("");
+  }
+
+  async function communityLoadDetails(postId, box) {
+    box.hidden = false;
+    box.textContent = "جارٍ تحميل التفاصيل...";
+
+    try {
+      const [commentsData, attachmentsData] = await Promise.all([
+        communityRequest(
+          `/api/community/posts/${encodeURIComponent(postId)}/comments`
+        ),
+        communityRequest(
+          `/api/community/posts/${encodeURIComponent(postId)}/attachments`
+        )
+      ]);
+
+      const comments = commentsData.comments || [];
+      const attachments = attachmentsData.attachments || [];
+
+      box.innerHTML = `
+        <h4>المرفقات</h4>
+
+        <div class="community-attachments">
+          ${attachments.length ? attachments.map(file => `
+            <div style="display:flex;justify-content:space-between;gap:10px;padding:8px;border-bottom:1px solid #eee">
+              <span>
+                ${communityEscape(file.filename)}
+                <small>
+                  (${Math.ceil(Number(file.size_bytes || 0) / 1024)} KB)
+                </small>
+              </span>
+
+              <button class="btn-primary"
+                data-community-action="download"
+                data-id="${communityEscape(file.id)}"
+                data-filename="${communityEscape(file.filename)}">
+                تنزيل
+              </button>
+            </div>
+          `).join("") : "<p>لا توجد مرفقات.</p>"}
+        </div>
+
+        <h4 style="margin-top:20px">المناقشة والتعليقات</h4>
+
+        <div class="community-comments">
+          ${communityRenderComments(comments)}
+        </div>
+
+        <form data-community-form="comment"
+          data-post-id="${communityEscape(postId)}"
+          style="margin-top:16px">
+
+          <textarea name="body" required maxlength="10000"
+            placeholder="اكتب تعليقك أو رأيك القانوني..."
+            style="width:100%;min-height:90px;padding:12px;border:1px solid #d9e0e9;border-radius:10px"></textarea>
+
+          <button class="btn-primary" type="submit"
+            style="margin-top:8px">
+            إضافة تعليق
+          </button>
+        </form>
+      `;
+
+    } catch (error) {
+      box.textContent = error.message;
+    }
+  }
+
+  async function communityDetails(postId) {
+    const box = document.getElementById("communityDetails-" + postId);
+    if (!box) return;
+
+    if (!box.hidden) {
+      box.hidden = true;
+      return;
+    }
+
+    await communityLoadDetails(postId, box);
+  }
+
+  async function communityReport(type, id) {
+    const reason = prompt("اكتب سبب الإبلاغ عن المحتوى:");
+    if (!reason || !reason.trim()) return;
+
+    await communityRequest("/api/community/reports", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        target_type: type,
+        target_id: id,
+        reason: reason.trim()
+      })
+    });
+
+    communityNotice("تم إرسال البلاغ للمراجعة.");
+  }
+
+  async function communityDownload(id, filename) {
+    const response = await fetch(
+      "/api/community/attachments/" + encodeURIComponent(id),
+      {
+        headers: {
+          "Authorization": "Bearer " + communityToken
+        }
+      }
+    );
+
+    if (!response.ok) {
+      let message = "تعذر تنزيل المرفق";
+
+      try {
+        const data = await response.json();
+        message = data.detail || message;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename || "community-attachment";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  communityRoot.addEventListener("click", async event => {
+    const button = event.target.closest("[data-community-action]");
+    if (!button) return;
+
+    const action = button.dataset.communityAction;
+    const id = button.dataset.id;
+
+    try {
+      if (action === "search" || action === "refresh") {
+        await communityLoad(true);
+
+      } else if (action === "more") {
+        await communityLoad(false);
+
+      } else if (action === "details") {
+        await communityDetails(id);
+
+      } else if (action === "like") {
+        await communityRequest(
+          `/api/community/posts/${encodeURIComponent(id)}/reaction`,
+          {method: "POST"}
+        );
+
+        await communityLoad(true);
+
+      } else if (action === "bookmark") {
+        const removing = button.textContent.includes("إزالة");
+
+        await communityRequest(
+          `/api/community/posts/${encodeURIComponent(id)}/bookmark`,
+          {method: removing ? "DELETE" : "POST"}
+        );
+
+        await communityLoad(true);
+
+      } else if (action === "report") {
+        await communityReport("post", id);
+
+      } else if (action === "report-comment") {
+        await communityReport("comment", id);
+
+      } else if (action === "download") {
+        await communityDownload(id, button.dataset.filename);
+
+      } else if (action === "reply") {
+        const target = document.getElementById(
+          "communityReply-" + id
+        );
+
+        if (!target) return;
+
+        target.innerHTML = `
+          <form data-community-form="comment"
+            data-post-id="${communityEscape(button.dataset.post)}"
+            data-parent-id="${communityEscape(id)}">
+
+            <textarea name="body" required maxlength="10000"
+              placeholder="اكتب ردك..."
+              style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"></textarea>
+
+            <button class="btn-primary" type="submit">
+              إرسال الرد
+            </button>
+          </form>
+        `;
+      }
+
+    } catch (error) {
+      communityNotice(error.message, true);
+    }
+  });
+
+  communityRoot.addEventListener("submit", async event => {
+    const form = event.target.closest(
+      '[data-community-form="comment"]'
+    );
+
+    if (!form) return;
+
+    event.preventDefault();
+
+    const body = new FormData(form).get("body").trim();
+    if (!body) return;
+
+    const postId = form.dataset.postId;
+
+    try {
+      await communityRequest(
+        `/api/community/posts/${encodeURIComponent(postId)}/comments`,
+        {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            body,
+            parent_id: form.dataset.parentId || null
+          })
+        }
+      );
+
+      communityNotice("تم نشر التعليق.");
+
+      const box = document.getElementById(
+        "communityDetails-" + postId
+      );
+
+      if (box) {
+        await communityLoadDetails(postId, box);
+      }
+
+      await communityLoad(true);
+
+      const refreshedBox = document.getElementById(
+        "communityDetails-" + postId
+      );
+
+      if (refreshedBox) {
+        await communityLoadDetails(postId, refreshedBox);
+      }
+
+    } catch (error) {
+      communityNotice(error.message, true);
+    }
+  });
+
+  const tabs = document.getElementById(
+    document.getElementById("clientTabs")
+      ? "clientTabs"
+      : "traineeTabs"
+  );
+
+  if (tabs) {
+    tabs.addEventListener("click", event => {
+      const button = event.target.closest(
+        '[data-tab="tabCommunity"]'
+      );
+
+      if (button && !communityLoaded) {
+        communityLoad(true);
+      }
+    });
+  }
+
+  if (communityRoot.classList.contains("active")) {
+    communityLoad(true);
+  }
+
 })();
 </script>
 

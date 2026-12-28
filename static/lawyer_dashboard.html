@@ -224,6 +224,102 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .hero h1{font-size:20px}
 }
 
+
+/* LEGALNET_COMMUNITY_LAWYER_V2 */
+.community-shell{display:grid;gap:18px}
+.community-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.community-card{background:#fff;border:1px solid #e7ebf2;border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(16,39,68,.05)}
+.community-card h3{color:#102744;margin:0 0 14px}
+.community-muted{color:#738198;font-size:13px;line-height:1.8}
+.community-form{display:grid;gap:12px}
+.community-form input,.community-form textarea,.community-form select,.community-search input{width:100%;padding:12px;border:1px solid #dce3ed;border-radius:10px;font:inherit;background:#fff;color:#102744}
+.community-form textarea{min-height:105px;resize:vertical}
+.community-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.community-btn{border:0;border-radius:9px;padding:10px 15px;background:#102744;color:#fff;cursor:pointer;font:inherit}
+.community-btn.gold{background:#e9ad50;color:#102744}
+.community-btn.light{background:#edf1f6;color:#173859}
+.community-btn.danger{background:#fff0f0;color:#a32e36}
+.community-btn:disabled{opacity:.5;cursor:not-allowed}
+.community-search{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:9px}
+.community-post{border:1px solid #e7ebf2;border-radius:14px;padding:17px;margin-top:14px;background:#fff}
+.community-post-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.community-author{font-weight:700;color:#102744}
+.community-badge{font-size:12px;padding:5px 9px;border-radius:20px;background:#fff4df;color:#80551a}
+.community-post h3{margin:13px 0 8px;color:#102744}
+.community-post-body{line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;color:#35445a}
+.community-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.community-tag{background:#edf2f8;color:#34506f;border-radius:20px;padding:4px 9px;font-size:12px}
+.community-comments{margin-top:14px;padding-top:12px;border-top:1px solid #edf0f5}
+.community-comment{padding:10px;background:#f7f9fc;border-radius:10px;margin:8px 0}
+.community-comment-form{display:flex;gap:8px;margin-top:10px}
+.community-comment-form input{flex:1;min-width:0;padding:10px;border:1px solid #dce3ed;border-radius:9px}
+.community-person{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f5}
+.community-person:last-child{border-bottom:0}
+.community-person-info{min-width:0}
+.community-person-info strong{display:block;color:#102744}
+.community-person-info small{color:#738198}
+.community-section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.community-message{padding:10px 12px;border-radius:9px;margin:10px 0;background:#edf5ff;color:#244a70}
+.community-message.error{background:#fff0f0;color:#a32e36}
+.community-empty{text-align:center;padding:25px;color:#738198}
+.community-attachment{display:block;margin-top:7px;color:#315b83;overflow-wrap:anywhere}
+#tabCommunity,#tabFriends{display:none}
+#tabCommunity.active,#tabFriends.active{display:block}
+@media(max-width:650px){
+ .community-search{grid-template-columns:1fr}
+ .community-comment-form{flex-direction:column}
+ .community-card{padding:13px}
+}
+
+
+/* LEGALNET_COMMUNITY_POLISH_V1 */
+.community-post{
+ border:1px solid #e8edf4;border-radius:19px;padding:19px;
+ box-shadow:0 5px 20px rgba(16,39,68,.045);
+ transition:box-shadow .2s ease,border-color .2s ease;
+}
+.community-post:hover{border-color:#d8e1ed;box-shadow:0 9px 25px rgba(16,39,68,.075)}
+.community-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:15px}
+.community-btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:36px;padding:8px 13px;border-radius:11px;
+ font-size:13px;font-weight:700;transition:all .18s ease;
+}
+.community-btn.light{background:#f3f6fa;color:#52647a;border:1px solid #edf0f5}
+.community-btn.light:hover{background:#e9eff7;color:#173859;transform:translateY(-1px)}
+.community-btn.gold{box-shadow:0 3px 9px rgba(233,173,80,.18)}
+.community-comment{
+ background:#f7f9fc;border:1px solid #edf1f6;
+ border-radius:14px;padding:12px 14px;margin:9px 0;
+}
+.community-comment-meta{
+ display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:6px;
+}
+.community-comment-meta strong{font-size:13px;color:#173859}
+.community-comment-meta .community-comment-date{
+ font-size:10px!important;font-weight:500;color:#9aa5b4;
+ line-height:1.3;white-space:nowrap;
+}
+.community-comment>div:nth-child(2){
+ color:#35445a;font-size:13px;line-height:1.8;
+ overflow-wrap:anywhere;
+}
+.community-comment .community-actions{margin-top:7px;gap:6px}
+.community-comment .community-btn{
+ min-height:29px;padding:5px 10px;font-size:11px;border-radius:9px;
+}
+.community-post>.community-muted{font-size:10px;color:#9aa5b4;margin-top:8px}
+.community-attachments{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.community-comment-form{align-items:center}
+.community-comment-form input{border-radius:12px;font:inherit}
+@media(max-width:650px){
+ .community-post{padding:13px;border-radius:15px}
+ .community-comment{padding:10px}
+ .community-actions{gap:6px}
+ .community-btn{padding:7px 10px}
+}
+/* END LEGALNET_COMMUNITY_POLISH_V1 */
+
 </style>
 
 
@@ -723,6 +819,17 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 </style>
 
+
+<style id="LEGALNET_ENGAGEMENT_COUNTERS_V2">
+.community-engagement{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 2px;color:#718096;font-size:12px}
+.community-engagement span{display:inline-flex;align-items:center;gap:5px}
+.community-engagement b{color:#173859;font-weight:800}
+.community-like-btn.active{background:#fff0f1!important;color:#d9435b!important;border-color:#f2b8c1!important}
+.community-like-btn.active i{color:#d9435b}
+.community-like-btn{transition:background .2s,color .2s,border-color .2s}
+@media(max-width:430px){.community-engagement{gap:10px;font-size:11px}}
+</style>
+
 </head>
 <body data-role="lawyer">
 
@@ -762,6 +869,16 @@ button:disabled{opacity:.55;cursor:not-allowed}
 </button>
 
 <button class="" data-tab="tabWallet"><span class="icon"><i class="fas fa-wallet"></i></span>محفظتي</button>
+
+<button class="" data-tab="tabCommunity">
+  <span class="icon"><i class="fas fa-scale-balanced"></i></span>
+  القضايا المجتمعية
+</button>
+<button class="" data-tab="tabFriends">
+  <span class="icon"><i class="fas fa-user-group"></i></span>
+  الأصدقاء
+</button>
+
 </nav>
 
       <div class="sidebar-bottom">
@@ -1050,7 +1167,106 @@ button:disabled{opacity:.55;cursor:not-allowed}
       style="width:100%;height:900px;border:0;border-radius:16px;background:#fff;">
     </iframe>
   </div>
-    </main>
+
+<!-- LEGALNET_COMMUNITY_LAWYER_V2 -->
+<section id="tabCommunity" class="tab-content">
+  <div class="community-shell">
+    <div class="community-card">
+      <div class="community-section-title">
+        <div>
+          <h3>القضايا المجتمعية</h3>
+          <div class="community-muted">مساحة مهنية للمحامين والمتدربين لمناقشة المسائل القانونية وتبادل الخبرات.</div>
+        </div>
+        <button class="community-btn light" type="button" id="communityRefresh">تحديث المنشورات</button>
+      </div>
+      <div class="community-message">
+        يرجى عدم نشر أسماء الموكلين أو بياناتهم أو مستنداتهم التي تكشف هويتهم دون إذن.
+      </div>
+    </div>
+
+    <div class="community-card">
+      <h3>نشر قضية للنقاش</h3>
+      <form id="communityPostForm" class="community-form">
+        <input name="title" maxlength="200" required placeholder="عنوان القضية أو الموضوع">
+        <select name="category" required>
+          <option value="">اختر نوع القضية</option>
+          <option value="مدنية">مدنية</option>
+          <option value="جنائية">جنائية</option>
+          <option value="تجارية">تجارية</option>
+          <option value="أسرية">أسرية</option>
+          <option value="إدارية">إدارية</option>
+          <option value="عمالية">عمالية</option>
+          <option value="دستورية">دستورية</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+        <textarea name="body" maxlength="12000" required placeholder="اشرح موضوع النقاش والوقائع بصورة لا تكشف هوية أي موكل..."></textarea>
+        <input name="legal_question" maxlength="3000" placeholder="السؤال القانوني محل النقاش">
+        <input name="tags" maxlength="500" placeholder="وسوم، افصل بينها بفواصل">
+        <label>المرفقات (حتى 10 ملفات، 15 ميغابايت للملف)</label>
+        <input name="attachments" type="file" multiple>
+        <button class="community-btn gold" type="submit">نشر القضية</button>
+        <div id="communityPostMessage" class="community-muted" aria-live="polite"></div>
+      </form>
+    </div>
+
+    <div class="community-card">
+      <div class="community-section-title"><h3>المناقشات</h3></div>
+      <div class="community-search">
+        <input id="communityQuery" placeholder="ابحث في العناوين والموضوعات والوسوم">
+        <select id="communityCategory">
+          <option value="">جميع أنواع القضايا</option>
+          <option value="مدنية">مدنية</option>
+          <option value="جنائية">جنائية</option>
+          <option value="تجارية">تجارية</option>
+          <option value="أسرية">أسرية</option>
+          <option value="إدارية">إدارية</option>
+          <option value="عمالية">عمالية</option>
+          <option value="دستورية">دستورية</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+        <select id="communitySort">
+          <option value="latest">الأحدث</option>
+          <option value="popular">الأكثر تفاعلاً</option>
+        </select>
+      </div>
+      <div class="community-actions">
+        <button class="community-btn" id="communitySearch" type="button">بحث</button>
+        <button class="community-btn light" id="communityBookmarks" type="button">محفوظاتي</button>
+        <button class="community-btn light" id="communityAllPosts" type="button">كل المنشورات</button>
+      </div>
+      <div id="communityFeed"><div class="community-empty">جارٍ تحميل المناقشات...</div></div>
+      <button class="community-btn light" id="communityLoadMore" type="button">تحميل المزيد</button>
+    </div>
+  </div>
+</section>
+
+<section id="tabFriends" class="tab-content">
+  <div class="community-shell">
+    <div class="community-card">
+      <h3>الأصدقاء والزملاء المحامون</h3>
+      <p class="community-muted">يمكنك البحث عن المحامين وإرسال طلبات الصداقة وإدارة علاقاتك المهنية. الصداقة لا تفتح محادثة خاصة تلقائياً.</p>
+      <div class="community-search">
+        <input id="friendSearchInput" placeholder="ابحث باسم المحامي">
+        <button class="community-btn gold" id="friendSearchButton" type="button">بحث</button>
+      </div>
+      <div id="friendSearchResults"></div>
+    </div>
+    <div class="community-card">
+      <h3>طلبات الصداقة الواردة</h3>
+      <div id="friendIncoming">جارٍ التحميل...</div>
+    </div>
+    <div class="community-card">
+      <h3>الطلبات المرسلة</h3>
+      <div id="friendOutgoing">جارٍ التحميل...</div>
+    </div>
+    <div class="community-card">
+      <h3>قائمة أصدقائي</h3>
+      <div id="friendList">جارٍ التحميل...</div>
+    </div>
+  </div>
+</section>
+
+</main>
 
     </div>
 
@@ -3014,5 +3230,354 @@ async function payInvoice(invoiceId) {
   }
 
   loadProfileChangeSettings();
+
+
+/* LEGALNET_COMMUNITY_LAWYER_V2 */
+(function(){
+"use strict";
+/* LEGALNET_COMMUNITY_CONTRACT_FIX_V1 */
+if(window.LEGALNET_COMMUNITY_LAWYER_V2) return;
+window.LEGALNET_COMMUNITY_LAWYER_V2 = true;
+
+const $ = id => document.getElementById(id);
+const token = localStorage.getItem("token");
+let offset = 0;
+const pageSize = 15;
+let currentMode = "all";
+let busy = false;
+
+function esc(v){
+ return String(v ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function msg(id,text,error=false){
+ const el=$(id); if(!el)return;
+ el.textContent=text||"";
+ el.classList.toggle("error",!!error);
+}
+async function api(url,options={}){
+ const headers={...(options.headers||{}),Authorization:"Bearer "+token};
+ if(options.body && !(options.body instanceof FormData))
+  headers["Content-Type"]="application/json";
+ const r=await fetch(url,{...options,headers});
+ let data={};
+ try{data=await r.json()}catch(_){}
+ if(!r.ok) throw new Error(data.detail||data.msg||("حدث خطأ ("+r.status+")"));
+ return data;
+}
+function person(p){
+ if(!p)return "محامٍ";
+ return esc(p.full_name||p.name||p.username||"محامٍ");
+}
+function personRow(p,buttons=""){
+ return `<div class="community-person">
+ <div class="community-person-info"><strong>${person(p)}</strong>
+ <small>${esc(p.city||p.specialty||p.specialties||"محامٍ")}</small></div>
+ <div class="community-actions">${buttons}</div></div>`;
+}
+function postAuthorId(p){
+ return String(p.author?.id ?? p.author_id ?? "");
+}
+function postCard(p){
+ const tags=Array.isArray(p.tags)?p.tags:[];
+ const author=person(p.author);
+ const attachments=Array.isArray(p.attachments)?p.attachments:[];
+ const own=postAuthorId(p) && postAuthorId(p)===String(localStorage.getItem("userId")||"");
+ return `<article class="community-post" data-post="${esc(p.id)}">
+ <div class="community-post-head">
+ <span class="community-author">${author}</span>
+ <span class="community-badge">${esc(p.category||"عام")}</span>
+ </div>
+ <h3>${esc(p.title)}</h3>
+ <div class="community-post-body">${esc(p.body||p.content||"")}</div>
+ ${p.legal_question?`<p><strong>السؤال القانوني:</strong> ${esc(p.legal_question)}</p>`:""}
+ <div class="community-tags">${tags.map(t=>`<span class="community-tag">#${esc(t)}</span>`).join("")}</div>
+ <div class="community-muted">${communityTime(p.created_at)}</div>
+ <div class="community-attachments" data-attachments="${esc(p.id)}"></div>
+ <div class="community-engagement"><span><i class="fa-regular fa-eye"></i> <b data-counter="views">${Number(p.views_count||0)}</b> مشاهدة</span><span><i class="fa-regular fa-heart"></i> <b data-counter="likes">${Number(p.reactions_count||0)}</b> إعجاب</span><span><i class="fa-regular fa-comment"></i> <b data-counter="comments">${Number(p.comments_count||0)}</b> تعليق</span></div>
+ <div class="community-actions">
+ <button class="community-btn light community-like-btn ${p.is_liked?"active":""}" data-action="like" data-id="${esc(p.id)}"><i class="${p.is_liked?"fa-solid":"fa-regular"} fa-heart"></i> <span>إعجاب</span></button>
+ <button class="community-btn light" data-action="bookmark" data-id="${esc(p.id)}"><i class="fa-regular fa-bookmark"></i> حفظ</button>
+ <button class="community-btn light" data-action="comments" data-id="${esc(p.id)}"><i class="fa-regular fa-comment"></i> التعليقات</button>
+ <button class="community-btn light" data-action="report" data-id="${esc(p.id)}">إبلاغ</button>
+ ${own?`<button class="community-btn danger" data-action="delete-post" data-id="${esc(p.id)}">حذف منشوري</button>`:""}
+ </div>
+ ${attachments.length?`<div>${attachments.map(a=>`<a class="community-attachment" target="_blank" rel="noopener" href="/api/community/attachments/${encodeURIComponent(a.id)}">${esc(a.filename||a.original_filename||"مرفق")}</a>`).join("")}</div>`:""}
+ <div class="community-comments" id="comments-${esc(p.id)}" hidden>
+ <div class="community-comment-list"></div>
+ <form class="community-comment-form" data-post="${esc(p.id)}">
+ <input name="content" maxlength="5000" required placeholder="اكتب تعليقاً أو رأياً قانونياً">
+ <button class="community-btn gold" type="submit">إرسال</button>
+ </form></div></article>`;
+}
+async function loadPosts(reset=true){
+ if(busy)return;
+ busy=true;
+ const feed=$("communityFeed");
+ if(reset){offset=0;feed.innerHTML='<div class="community-empty">جارٍ تحميل المنشورات...</div>';}
+ try{
+  let data;
+  if(currentMode==="bookmarks"){
+   data=await api("/api/community/bookmarks");
+  }else{
+   const q=new URLSearchParams({limit:String(pageSize),offset:String(offset),sort:$("communitySort").value});
+   const term=$("communityQuery").value.trim();
+   const cat=$("communityCategory").value;
+   if(term)q.set("q",term);
+   if(cat)q.set("category",cat);
+   data=await api("/api/community/posts?"+q.toString());
+  }
+  const posts=Array.isArray(data)?data:(data.posts||data.items||data.bookmarks||[]);
+  if(reset)feed.innerHTML="";
+  if(!posts.length && reset)feed.innerHTML='<div class="community-empty">لا توجد منشورات حالياً.</div>';
+  posts.forEach(p=>{
+   const item=p.post||p;
+   feed.insertAdjacentHTML("beforeend",postCard(item));
+  });
+  posts.forEach(p=>loadAttachments((p.post||p).id));
+  offset+=posts.length;
+  $("communityLoadMore").hidden=posts.length<pageSize;
+ }catch(e){
+  if(reset)feed.innerHTML="";
+  feed.insertAdjacentHTML("beforeend",`<div class="community-message error">${esc(e.message)}</div>`);
+ }
+ finally{busy=false;}
+}
+async function loadAttachments(postId){
+ const box=document.querySelector('[data-attachments="'+CSS.escape(String(postId))+'"]');
+ if(!box)return;
+ try{
+  const data=await api("/api/community/posts/"+encodeURIComponent(postId)+"/attachments");
+  box.innerHTML=(data.attachments||[]).map(a=>
+   `<button type="button" class="community-btn light" data-action="download-attachment" data-id="${esc(a.id)}">${esc(a.filename||"تنزيل المرفق")}</button>`
+  ).join(" ");
+ }catch(e){box.textContent="تعذر تحميل المرفقات";}
+}
+async function downloadAttachment(id){
+ const r=await fetch("/api/community/attachments/"+encodeURIComponent(id),{
+  headers:{Authorization:"Bearer "+token}
+ });
+ if(!r.ok)throw new Error("تعذر تنزيل المرفق");
+ const url=URL.createObjectURL(await r.blob());
+ const a=document.createElement("a");
+ a.href=url;a.download="LegalNet-attachment";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+function communityTime(value){
+ if(!value)return "";
+ const d=new Date(value);
+ if(Number.isNaN(d.getTime()))return "";
+ return d.toLocaleDateString("ar",{day:"numeric",month:"short",year:"numeric"});
+}
+
+async function loadComments(postId){
+ const box=$("comments-"+postId);
+ if(!box)return;
+ box.hidden=false;
+ const list=box.querySelector(".community-comment-list");
+ list.innerHTML='<div class="community-muted">جارٍ التحميل...</div>';
+ try{
+  const data=await api("/api/community/posts/"+encodeURIComponent(postId)+"/comments");
+  const comments=Array.isArray(data)?data:(data.comments||[]);
+  list.innerHTML=comments.length?comments.map(c=>`
+   <div class="community-comment">
+    <div class="community-comment-meta"><strong>${person(c.author)}</strong><small class="community-comment-date">${communityTime(c.created_at)}</small></div>
+    <div>${esc(c.body||"")}</div>
+    <div class="community-actions">
+     <button class="community-btn light" data-action="reply" data-id="${esc(c.id)}" data-post="${esc(postId)}">رد</button>
+     ${String(c.author?.id||c.author_id||"")===String(localStorage.getItem("userId")||"")?`<button class="community-btn danger" data-action="delete-comment" data-id="${esc(c.id)}">حذف</button>`:""}
+    </div>
+   </div>`).join(""):'<div class="community-muted">لا توجد تعليقات بعد.</div>';
+ }catch(e){list.textContent=e.message;}
+}
+async function loadFriends(){
+ try{
+  const [requests,friends]=await Promise.all([
+   api("/api/community/friends/requests"),
+   api("/api/community/friends")
+  ]);
+  const incoming=requests.incoming||[];
+  const outgoing=requests.outgoing||[];
+  const list=friends.friends||[];
+  $("friendIncoming").innerHTML=incoming.length?incoming.map(x=>personRow(
+   x.lawyer||x,
+   `<button class="community-btn gold" data-action="accept-friend" data-id="${esc(x.request_id)}">قبول</button>
+    <button class="community-btn light" data-action="reject-friend" data-id="${esc(x.request_id)}">رفض</button>`
+  )).join(""):'<div class="community-empty">لا توجد طلبات واردة.</div>';
+  $("friendOutgoing").innerHTML=outgoing.length?outgoing.map(x=>personRow(x.lawyer||x,`<button class="community-btn light" data-action="cancel-friend" data-id="${esc(x.request_id)}">إلغاء الطلب</button>`)).join(""):'<div class="community-empty">لا توجد طلبات مرسلة.</div>';
+  $("friendList").innerHTML=list.length?list.map(x=>personRow(x,`
+   <button class="community-btn gold" data-action="open-friend-chat" data-id="${esc(x.id||x.user_id)}">مراسلة</button>
+   <button class="community-btn danger" data-action="remove-friend" data-id="${esc(x.id||x.user_id)}">إزالة</button>
+  `)).join(""):'<div class="community-empty">قائمة الأصدقاء فارغة.</div>';
+ }catch(e){
+  ["friendIncoming","friendOutgoing","friendList"].forEach(id=>$(id).textContent=e.message);
+ }
+}
+async function searchLawyers(){
+ const q=$("friendSearchInput").value.trim();
+ if(!q){$("friendSearchResults").textContent="اكتب اسم المحامي للبحث.";return;}
+ $("friendSearchResults").textContent="جارٍ البحث...";
+ try{
+  const data=await api("/api/community/friends/search?q="+encodeURIComponent(q));
+  const lawyers=data.lawyers||[];
+  $("friendSearchResults").innerHTML=lawyers.length?lawyers.map(p=>personRow(p,
+   `<button class="community-btn gold" data-action="send-friend" data-id="${esc(p.id||p.user_id)}">إرسال طلب صداقة</button>`
+  )).join(""):'<div class="community-empty">لم يتم العثور على محامين.</div>';
+ }catch(e){$("friendSearchResults").textContent=e.message;}
+}
+async function createPost(form){
+ const fd=new FormData(form);
+ const files=$("communityPostForm").querySelector('[name="attachments"]').files;
+ const tags=fd.get("tags").split(",").map(x=>x.trim()).filter(Boolean);
+ const payload={
+  title:fd.get("title").trim(),
+  category:fd.get("category"),
+  body:fd.get("body").trim(),
+  legal_question:fd.get("legal_question").trim(),
+  tags
+ };
+ msg("communityPostMessage","جارٍ نشر القضية...");
+ try{
+  const result=await api("/api/community/posts",{method:"POST",body:JSON.stringify(payload)});
+  const post=result.post||result;
+  const postId=post.id||result.id;
+  if(!postId)throw new Error("تم إرسال المنشور لكن لم يُرجع الخادم معرّف المنشور.");
+  for(const file of files){
+   const upload=new FormData();upload.append("file",file);
+   await api("/api/community/posts/"+encodeURIComponent(postId)+"/attachments",{method:"POST",body:upload});
+  }
+  form.reset();
+  msg("communityPostMessage","تم نشر القضية والمرفقات بنجاح.");
+  currentMode="all";
+  await loadPosts(true);
+ }catch(e){msg("communityPostMessage",e.message,true);}
+}
+$("communityPostForm").addEventListener("submit",e=>{
+ e.preventDefault();createPost(e.currentTarget);
+});
+$("communitySearch").addEventListener("click",()=>{currentMode="all";loadPosts(true);});
+$("communityRefresh").addEventListener("click",()=>{currentMode="all";loadPosts(true);});
+$("communityAllPosts").addEventListener("click",()=>{currentMode="all";loadPosts(true);});
+$("communityBookmarks").addEventListener("click",()=>{currentMode="bookmarks";loadPosts(true);});
+$("communityLoadMore").addEventListener("click",()=>loadPosts(false));
+$("friendSearchButton").addEventListener("click",searchLawyers);
+$("friendSearchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchLawyers();}});
+
+
+async function recordPostView(postId){
+ try{
+  const data=await api("/api/community/posts/"+encodeURIComponent(postId)+"/view",{method:"POST"});
+  const card=document.querySelector('.community-post[data-post="'+CSS.escape(String(postId))+'"]');
+  const counter=card&&card.querySelector('[data-counter="views"]');
+  if(counter&&data&&data.views_count!==undefined)counter.textContent=Number(data.views_count);
+ }catch(error){console.warn("تعذر تسجيل مشاهدة المنشور",error);}
+}
+
+document.addEventListener("click",async e=>{
+ const tab=e.target.closest('#lawyerTabs button[data-tab]');
+ if(tab){
+  const id=tab.dataset.tab;
+  if(id==="tabCommunity")loadPosts(true);
+  if(id==="tabFriends")loadFriends();
+ }
+ const b=e.target.closest("[data-action]");
+ if(!b)return;
+ const action=b.dataset.action,id=b.dataset.id,post=b.dataset.post;
+ try{
+  b.disabled=true;
+  if(action==="comments"){await recordPostView(id);await loadComments(id);}
+  else if(action==="download-attachment")await downloadAttachment(id);
+  else if(action==="like"){
+   const result=await api("/api/community/posts/"+encodeURIComponent(id)+"/reaction",{method:"POST"});
+   const card=b.closest(".community-post");
+   b.classList.toggle("active",!!result.is_liked);
+   const icon=b.querySelector("i");
+   if(icon)icon.className=(result.is_liked?"fa-solid":"fa-regular")+" fa-heart";
+   const counter=card&&card.querySelector('[data-counter="likes"]');
+   if(counter&&result.reactions_count!==undefined)counter.textContent=Number(result.reactions_count);
+  }else if(action==="bookmark"){
+   await api("/api/community/posts/"+encodeURIComponent(id)+"/bookmark",{method:"POST"});
+   b.textContent="تم الحفظ";
+  }else if(action==="report"){
+   const reason=prompt("اكتب سبب الإبلاغ:");
+   if(!reason)return;
+   await api("/api/community/reports",{method:"POST",body:JSON.stringify({target_type:"post",target_id:id,reason})});
+   alert("تم إرسال البلاغ للإدارة.");
+  }else if(action==="delete-post"){
+   if(!confirm("هل تريد حذف منشورك؟"))return;
+   await api("/api/community/posts/"+encodeURIComponent(id),{method:"DELETE"});
+   b.closest(".community-post").remove();
+  }else if(action==="delete-comment"){
+   if(!confirm("هل تريد حذف التعليق؟"))return;
+   await api("/api/community/comments/"+encodeURIComponent(id),{method:"DELETE"});
+   const card=b.closest(".community-post");
+   if(card)await loadComments(card.dataset.post);
+  }else if(action==="reply"){
+   const form=$("comments-"+post)?.querySelector("form");
+   if(form){form.querySelector("input").focus();form.querySelector("input").dataset.parentId=id;}
+  }else if(action==="accept-friend"){
+   await api("/api/community/friends/requests/"+encodeURIComponent(id)+"/accept",{method:"POST"});
+   await loadFriends();
+  }else if(action==="reject-friend"){
+   await api("/api/community/friends/requests/"+encodeURIComponent(id)+"/reject",{method:"POST"});
+   await loadFriends();
+  }else if(action==="cancel-friend"){
+   await api("/api/community/friends/requests/"+encodeURIComponent(id),{method:"DELETE"});
+   await loadFriends();
+  }else if(action==="open-friend-chat"){
+   const conversation=await api(
+    "/messaging/friends/"+encodeURIComponent(id),
+    {method:"POST"}
+   );
+   if(!conversation.id || !conversation.type){
+    throw new Error("لم يُرجع الخادم بيانات المحادثة بصورة صحيحة.");
+   }
+   const messagingTab=document.querySelector(
+    '#lawyerTabs button[data-tab="tabMessaging"]'
+   );
+   if(messagingTab)messagingTab.click();
+   await window.legalMsgLoad();
+   await window.legalMsgOpen(
+    conversation.id,
+    conversation.type,
+    conversation.title || "محادثة صداقة"
+   );
+  }else if(action==="remove-friend"){
+   if(!confirm("هل تريد إزالة هذا المحامي من قائمة أصدقائك؟"))return;
+   await api("/api/community/friends/"+encodeURIComponent(id),{method:"DELETE"});
+   await loadFriends();
+  }else if(action==="send-friend"){
+   await api("/api/community/friends/requests/"+encodeURIComponent(id),{method:"POST"});
+   b.textContent="تم إرسال الطلب";
+   await loadFriends();
+  }
+ }catch(err){alert(err.message);}
+ finally{b.disabled=false;}
+});
+
+document.addEventListener("submit",async e=>{
+ const form=e.target.closest(".community-comment-form");
+ if(!form)return;
+ e.preventDefault();
+ const postId=form.dataset.post;
+ const input=form.querySelector("input");
+ const content=input.value.trim();
+ if(!content)return;
+ const payload={body:content};
+ if(input.dataset.parentId)payload.parent_id=input.dataset.parentId;
+ try{
+  const result=await api("/api/community/posts/"+encodeURIComponent(postId)+"/comments",{method:"POST",body:JSON.stringify(payload)});
+  const card=document.querySelector('.community-post[data-post="'+CSS.escape(String(postId))+'"]');
+  const counter=card&&card.querySelector('[data-counter="comments"]');
+  if(counter&&result.comments_count!==undefined)counter.textContent=Number(result.comments_count);
+  input.value="";
+  delete input.dataset.parentId;
+  await loadComments(postId);
+ }catch(err){alert(err.message);}
+});
+})();
 
 </script>

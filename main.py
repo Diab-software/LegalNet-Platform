@@ -12,6 +12,7 @@ import json
 import re
 import urllib.request
 import urllib.error
+from urllib.parse import quote
 from email.message import EmailMessage
 from io import BytesIO
 from PIL import Image, ImageOps
@@ -23,6 +24,11 @@ from jwt.exceptions import InvalidTokenError
 from datetime import timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from cryptography.fernet import Fernet, InvalidToken
+
+from community_attachment_security import (
+    validate_community_attachment,
+    AttachmentValidationError,
+)
 
 # ============================================================
 # 1. قاعدة البيانات
@@ -573,6 +579,10 @@ class UserNotification(Base):
     content = Column(Text)
     is_read = Column(Integer, default=0)
     created_at = Column(DateTime, default=lambda: datetime.datetime.now(timezone.utc))
+    notification_type = Column(String(50), nullable=True)
+    target_type = Column(String(50), nullable=True)
+    target_id = Column(String(100), nullable=True)
+    dedupe_key = Column(String(255), nullable=True)
 
 class LawyerRating(Base):
     __tablename__ = "lawyer_ratings"
@@ -780,6 +790,9 @@ class LegalConversation(Base):
     trainee_id = Column(String, ForeignKey("trainees.id"), nullable=True, index=True)
     lawyer_id = Column(String, ForeignKey("lawyers.id"), nullable=True, index=True)
     user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    friend_user_id = Column(
+        String, ForeignKey("users.id"), nullable=True, index=True
+    )
     status = Column(String(20), nullable=False, default="open", index=True)
     created_at = Column(
         DateTime(timezone=True), nullable=False,
@@ -879,6 +892,185 @@ class ProfileChangeRequest(Base):
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
 
 
+
+
+# ============================================================
+# LegalNet Community & Lawyer Friendships
+# ============================================================
+
+class LawyerFriendship(Base):
+    __tablename__ = "lawyer_friendships"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    requester_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    addressee_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String, nullable=False, default="pending", index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint("requester_id", "addressee_id",
+                         name="uq_lawyer_friendship_pair"),
+        CheckConstraint("requester_id <> addressee_id",
+                        name="ck_lawyer_friendship_not_self"),
+        CheckConstraint("status IN ('pending', 'accepted', 'rejected', 'cancelled')",
+                        name="ck_lawyer_friendship_status"),
+    )
+
+    deletion_status = Column(
+        String(20), nullable=False, default="none", index=True
+    )
+    deletion_attempts = Column(Integer, nullable=False, default=0)
+    deletion_last_error = Column(Text, nullable=True)
+    deletion_started_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class CommunityPost(Base):
+    __tablename__ = "community_posts"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    author_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    title = Column(String(250), nullable=False)
+    body = Column(Text, nullable=False)
+    category = Column(String(80), nullable=False, index=True)
+    legal_question = Column(Text, nullable=True)
+    tags = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="published", index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+
+
+class CommunityPostView(Base):
+    __tablename__ = "community_post_views"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    post_id = Column(
+        String, ForeignKey("community_posts.id"),
+        nullable=False, index=True
+    )
+    user_id = Column(
+        String, ForeignKey("users.id"),
+        nullable=False, index=True
+    )
+    created_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_community_post_view_user"),
+    )
+
+
+class CommunityPostAttachment(Base):
+    __tablename__ = "community_post_attachments"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    post_id = Column(
+        String, ForeignKey("community_posts.id"),
+        nullable=False, index=True
+    )
+    uploader_id = Column(
+        String, ForeignKey("users.id"),
+        nullable=False, index=True
+    )
+    object_key = Column(String, nullable=False, unique=True)
+    original_filename = Column(String(255), nullable=False)
+    content_type = Column(String(120), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    storage_status = Column(
+        String(20),
+        nullable=False,
+        default="uploading",
+        server_default="uploading"
+    )
+    created_at = Column(
+        DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.datetime.now(timezone.utc)
+    )
+    __table_args__ = (
+        CheckConstraint(
+            "size_bytes > 0 AND size_bytes <= 15728640",
+            name="ck_community_attachment_size"
+        ),
+        CheckConstraint(
+            "storage_status IN ('uploading', 'ready')",
+            name="ck_community_attachment_storage_status"
+        ),
+    )
+
+
+class CommunityComment(Base):
+    __tablename__ = "community_comments"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    post_id = Column(String, ForeignKey("community_posts.id"), nullable=False, index=True)
+    author_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    parent_id = Column(String, ForeignKey("community_comments.id"), nullable=True, index=True)
+    body = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False, default="published", index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+
+
+class CommunityReaction(Base):
+    __tablename__ = "community_reactions"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    post_id = Column(String, ForeignKey("community_posts.id"), nullable=False, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    reaction_type = Column(String(30), nullable=False, default="like")
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_community_reaction_user_post"),
+    )
+
+
+class CommunityBookmark(Base):
+    __tablename__ = "community_bookmarks"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    post_id = Column(String, ForeignKey("community_posts.id"), nullable=False, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_community_bookmark_user_post"),
+    )
+
+
+class CommunityReport(Base):
+    __tablename__ = "community_reports"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    reporter_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    target_type = Column(String(20), nullable=False)
+    target_id = Column(String, nullable=False, index=True)
+    reason = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False, default="pending", index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False,
+                        default=lambda: datetime.datetime.now(timezone.utc))
+    reviewed_by = Column(String, ForeignKey("users.id"), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    resolution = Column(Text, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("reporter_id", "target_type", "target_id",
+                         name="uq_community_report_per_user_target"),
+        CheckConstraint("target_type IN ('post', 'comment')",
+                        name="ck_community_report_target_type"),
+    )
+
+
 # PostgreSQL advisory lock: serialize all schema initialization.
 _DATABASE_INIT_LOCK_CONNECTION = engine.connect()
 _DATABASE_INIT_LOCK_CONNECTION.execute(
@@ -887,6 +1079,114 @@ _DATABASE_INIT_LOCK_CONNECTION.execute(
 
 Base.metadata.create_all(bind=engine)
 
+# Legal friendship deletion lifecycle.
+with engine.begin() as conn:
+    conn.exec_driver_sql("""
+        ALTER TABLE lawyer_friendships
+        ADD COLUMN IF NOT EXISTS deletion_status VARCHAR(20)
+        NOT NULL DEFAULT 'none'
+    """)
+    conn.exec_driver_sql("""
+        ALTER TABLE lawyer_friendships
+        ADD COLUMN IF NOT EXISTS deletion_attempts INTEGER
+        NOT NULL DEFAULT 0
+    """)
+    conn.exec_driver_sql("""
+        ALTER TABLE lawyer_friendships
+        ADD COLUMN IF NOT EXISTS deletion_last_error TEXT
+    """)
+    conn.exec_driver_sql("""
+        ALTER TABLE lawyer_friendships
+        ADD COLUMN IF NOT EXISTS deletion_started_at TIMESTAMPTZ
+    """)
+    conn.exec_driver_sql("""
+        CREATE INDEX IF NOT EXISTS ix_lawyer_friendships_deletion_status
+        ON lawyer_friendships (deletion_status)
+    """)
+
+# Legal friendship conversations: second participant and unique pair.
+with engine.begin() as conn:
+    conn.exec_driver_sql(
+        "ALTER TABLE legal_conversations "
+        "ADD COLUMN IF NOT EXISTS friend_user_id VARCHAR REFERENCES users(id)"
+    )
+    conn.exec_driver_sql("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        uq_legal_friendship_conversation_pair
+        ON legal_conversations (user_id, friend_user_id)
+        WHERE conversation_type = 'friendship'
+          AND user_id IS NOT NULL
+          AND friend_user_id IS NOT NULL
+    """)
+
+# LEGALNET_COMMUNITY_ENGAGEMENT_V1
+with engine.begin() as conn:
+    conn.exec_driver_sql(
+        "ALTER TABLE user_notifications "
+        "ADD COLUMN IF NOT EXISTS notification_type VARCHAR(50)"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE user_notifications "
+        "ADD COLUMN IF NOT EXISTS target_type VARCHAR(50)"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE user_notifications "
+        "ADD COLUMN IF NOT EXISTS target_id VARCHAR(100)"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE user_notifications "
+        "ADD COLUMN IF NOT EXISTS dedupe_key VARCHAR(255)"
+    )
+    conn.exec_driver_sql("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        uq_user_notifications_dedupe_key
+        ON user_notifications (dedupe_key)
+        WHERE dedupe_key IS NOT NULL
+    """)
+
+
+# Community report review fields migration
+with engine.begin() as conn:
+    conn.exec_driver_sql(
+        "ALTER TABLE community_reports "
+        "ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR REFERENCES users(id)"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE community_reports "
+        "ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITH TIME ZONE"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE community_reports "
+        "ADD COLUMN IF NOT EXISTS resolution TEXT"
+    )
+
+# Community attachment storage status migration
+with engine.begin() as conn:
+    conn.exec_driver_sql(
+        "ALTER TABLE community_post_attachments "
+        "ADD COLUMN IF NOT EXISTS storage_status "
+        "VARCHAR(20) NOT NULL DEFAULT 'ready'"
+    )
+    conn.exec_driver_sql(
+        "ALTER TABLE community_post_attachments "
+        "ALTER COLUMN storage_status SET DEFAULT 'uploading'"
+    )
+    conn.exec_driver_sql("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint
+                WHERE conname = 'ck_community_attachment_storage_status'
+                  AND conrelid = 'community_post_attachments'::regclass
+            ) THEN
+                ALTER TABLE community_post_attachments
+                ADD CONSTRAINT ck_community_attachment_storage_status
+                CHECK (storage_status IN ('uploading', 'ready'));
+            END IF;
+        END
+        $$;
+    """)
 
 # Profile fields migration
 with engine.begin() as conn:
@@ -1469,17 +1769,32 @@ def log_activity(user_id, action, details, ip=None):
     db.commit()
     db.close()
 
-def send_notification_to_user(user_id, title, content, db=None):
+def send_notification_to_user(
+    user_id, title, content, db=None,
+    notification_type=None, target_type=None,
+    target_id=None, dedupe_key=None
+):
     close_db = db is None
 
     if close_db:
         db = SessionLocal()
 
     try:
+        if dedupe_key:
+            existing = db.query(UserNotification).filter(
+                UserNotification.dedupe_key == dedupe_key
+            ).first()
+            if existing:
+                return existing.id
+
         notif = UserNotification(
             user_id=user_id,
             title=title,
-            content=content
+            content=content,
+            notification_type=notification_type,
+            target_type=target_type,
+            target_id=target_id,
+            dedupe_key=dedupe_key
         )
         db.add(notif)
         db.commit()
@@ -4408,6 +4723,57 @@ def ensure_training_conversation(trainee, db):
 
 
 def get_legal_conversation_access(conversation, current_user, db):
+    if conversation.conversation_type == "friendship":
+        if current_user.role != UserRole.LAWYER:
+            raise HTTPException(
+                403, "محادثات الأصدقاء متاحة للمحامين فقط"
+            )
+
+        first_id = conversation.user_id
+        second_id = conversation.friend_user_id
+
+        if not first_id or not second_id or first_id == second_id:
+            raise HTTPException(
+                403, "بيانات محادثة الصداقة غير صالحة"
+            )
+
+        if current_user.id not in (first_id, second_id):
+            raise HTTPException(403, "هذه ليست محادثتك")
+
+        participants = db.query(User).filter(
+            User.id.in_([first_id, second_id])
+        ).all()
+
+        if (
+            len(participants) != 2
+            or any(user.role != UserRole.LAWYER for user in participants)
+            or any(not user.is_active for user in participants)
+        ):
+            raise HTTPException(
+                403, "أحد طرفي المحادثة لم يعد حسابه مؤهلاً"
+            )
+
+        friendship = db.query(LawyerFriendship).filter(
+            LawyerFriendship.status == "accepted",
+            (
+                (LawyerFriendship.requester_id == first_id)
+                & (LawyerFriendship.addressee_id == second_id)
+            ) | (
+                (LawyerFriendship.requester_id == second_id)
+                & (LawyerFriendship.addressee_id == first_id)
+            )
+        ).first()
+
+        if not friendship:
+            raise HTTPException(
+                403, "هذه المحادثة متاحة للأصدقاء فقط"
+            )
+
+        if getattr(friendship, "deletion_status", "none") == "pending":
+            raise HTTPException(403, "محادثة الصداقة قيد الحذف")
+
+        return
+
     if conversation.conversation_type == "support":
         if current_user.role == UserRole.ADMIN:
             return
@@ -4460,8 +4826,24 @@ def get_legal_conversation_access(conversation, current_user, db):
     raise HTTPException(400, "نوع المحادثة غير صالح")
 
 
-def legal_conversation_payload(conversation, db):
-    if conversation.conversation_type == "training":
+def legal_conversation_payload(conversation, db, current_user=None):
+    peer_user_id = None
+
+    if conversation.conversation_type == "friendship":
+        if current_user and current_user.id == conversation.user_id:
+            peer_user_id = conversation.friend_user_id
+        elif current_user and current_user.id == conversation.friend_user_id:
+            peer_user_id = conversation.user_id
+        else:
+            peer_user_id = conversation.friend_user_id
+
+        peer = db.query(User).filter(
+            User.id == peer_user_id
+        ).first()
+
+        title = f"محادثة مع {peer.full_name if peer else 'محامٍ'}"
+
+    elif conversation.conversation_type == "training":
         trainee = db.query(Trainee).filter(
             Trainee.id == conversation.trainee_id
         ).first()
@@ -4482,7 +4864,7 @@ def legal_conversation_payload(conversation, db):
             f"تدريب: {trainee_user.full_name if trainee_user else 'متدرب'}"
             f" - {lawyer_user.full_name if lawyer_user else 'محامٍ مشرف'}"
         )
-    else:
+    elif conversation.conversation_type == "support":
         user = db.query(User).filter(
             User.id == conversation.user_id
         ).first()
@@ -4490,11 +4872,14 @@ def legal_conversation_payload(conversation, db):
         title = (
             f"دعم المستخدم: {user.full_name if user else 'مستخدم'}"
         )
+    else:
+        raise HTTPException(400, "نوع المحادثة غير صالح")
 
     return {
         "id": conversation.id,
         "type": conversation.conversation_type,
         "title": title,
+        "peer_user_id": peer_user_id,
         "status": conversation.status,
         "created_at": (
             conversation.created_at.isoformat()
@@ -4505,6 +4890,94 @@ def legal_conversation_payload(conversation, db):
             if conversation.updated_at else None
         )
     }
+
+
+@app.post("/messaging/friends/{friend_user_id}")
+def open_friend_legal_conversation(
+    friend_user_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    if not current_user.is_active:
+        raise HTTPException(403, "حسابك غير نشط")
+
+    if friend_user_id == current_user.id:
+        raise HTTPException(400, "لا يمكنك فتح محادثة مع نفسك")
+
+    friend = db.query(User).filter(
+        User.id == friend_user_id
+    ).first()
+
+    if not friend:
+        raise HTTPException(404, "المحامي غير موجود")
+
+    require_lawyer_account(friend)
+
+    if not friend.is_active:
+        raise HTTPException(403, "حساب المحامي غير نشط")
+
+    first_id, second_id = sorted(
+        [current_user.id, friend_user_id]
+    )
+
+    try:
+        db.execute(
+            text(
+                "SELECT pg_advisory_xact_lock("
+                "hashtextextended(:pair_key, 0))"
+            ),
+            {
+                "pair_key":
+                    "legalnet-friend-chat:" + first_id + ":" + second_id
+            }
+        )
+
+        friendship = db.query(LawyerFriendship).filter(
+            LawyerFriendship.status == "accepted",
+            (
+                (LawyerFriendship.requester_id == first_id)
+                & (LawyerFriendship.addressee_id == second_id)
+            ) | (
+                (LawyerFriendship.requester_id == second_id)
+                & (LawyerFriendship.addressee_id == first_id)
+            )
+        ).first()
+
+        if not friendship:
+            raise HTTPException(
+                403, "يجب قبول طلب الصداقة أولاً"
+            )
+
+        conversation = db.query(LegalConversation).filter(
+            LegalConversation.conversation_type == "friendship",
+            LegalConversation.user_id == first_id,
+            LegalConversation.friend_user_id == second_id
+        ).first()
+
+        if not conversation:
+            conversation = LegalConversation(
+                conversation_type="friendship",
+                user_id=first_id,
+                friend_user_id=second_id,
+                status="open"
+            )
+            db.add(conversation)
+            db.flush()
+
+        get_legal_conversation_access(conversation, current_user, db)
+        db.commit()
+        db.refresh(conversation)
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+    return legal_conversation_payload(
+        conversation, db, current_user
+    )
 
 
 @app.get("/messaging/conversations")
@@ -4548,6 +5021,30 @@ def list_my_legal_conversations(
                     result.append(
                         legal_conversation_payload(conversation, db)
                     )
+
+    if current_user.role == UserRole.LAWYER:
+        friend_conversations = db.query(LegalConversation).filter(
+            LegalConversation.conversation_type == "friendship",
+            (
+                (LegalConversation.user_id == current_user.id)
+                | (LegalConversation.friend_user_id == current_user.id)
+            )
+        ).order_by(
+            LegalConversation.updated_at.desc()
+        ).all()
+
+        for friend_conversation in friend_conversations:
+            try:
+                get_legal_conversation_access(
+                    friend_conversation, current_user, db
+                )
+                result.append(
+                    legal_conversation_payload(
+                        friend_conversation, db, current_user
+                    )
+                )
+            except HTTPException:
+                continue
 
     if current_user.role != UserRole.ADMIN:
         support_rows = db.query(LegalConversation).filter(
@@ -4674,6 +5171,10 @@ def send_legal_conversation_message(
     if not conversation:
         raise HTTPException(404, "المحادثة غير موجودة")
 
+    if conversation.conversation_type == "friendship":
+        _friendship_pair_lock(
+            db, conversation.user_id, conversation.friend_user_id
+        )
     get_legal_conversation_access(
         conversation, current_user, db
     )
@@ -4703,11 +5204,32 @@ def send_legal_conversation_message(
     db.commit()
     db.refresh(message)
 
+    if conversation.conversation_type == "friendship":
+        recipient_id = (
+            conversation.friend_user_id
+            if current_user.id == conversation.user_id
+            else conversation.user_id
+        )
+
+        try:
+            send_notification_to_user(
+                recipient_id,
+                "رسالة جديدة",
+                f"أرسل {current_user.full_name} رسالة جديدة",
+                db=db,
+                notification_type="new_message",
+                target_type="conversation",
+                target_id=conversation.id,
+                dedupe_key=f"legal_message:{message.id}"
+            )
+        except Exception:
+            db.rollback()
+            warnings.warn("تعذر إرسال إشعار رسالة الصداقة")
+
     return {
         "msg": "تم إرسال الرسالة",
         "message_id": message.id
     }
-
 
 
 def filebase_s3_client():
@@ -4922,6 +5444,11 @@ def upload_legal_conversation_attachment(
     ).first()
     if not conversation:
         raise HTTPException(404, "المحادثة غير موجودة")
+
+    if conversation.conversation_type == "friendship":
+        _friendship_pair_lock(
+            db, conversation.user_id, conversation.friend_user_id
+        )
 
     get_legal_conversation_access(conversation, current_user, db)
 
@@ -5146,6 +5673,11 @@ def edit_legal_conversation_message(
     if not conversation:
         raise HTTPException(404, "المحادثة غير موجودة")
 
+    if conversation.conversation_type == "friendship":
+        _friendship_pair_lock(
+            db, conversation.user_id, conversation.friend_user_id
+        )
+
     get_legal_conversation_access(conversation, current_user, db)
 
     if conversation.status != "open":
@@ -5187,6 +5719,11 @@ def delete_legal_conversation_message(
 
     if not conversation:
         raise HTTPException(404, "المحادثة غير موجودة")
+
+    if conversation.conversation_type == "friendship":
+        _friendship_pair_lock(
+            db, conversation.user_id, conversation.friend_user_id
+        )
 
     get_legal_conversation_access(conversation, current_user, db)
 
@@ -5284,6 +5821,1994 @@ def admin_close_support_conversation(
     return {"msg": "تم إغلاق محادثة الدعم"}
 
 
+
+
+# ============================================================
+# LegalNet: Lawyer Friendship API
+# ============================================================
+
+def community_attachment_payload(item):
+    return {
+        "id": item.id,
+        "filename": item.original_filename,
+        "content_type": item.content_type,
+        "size_bytes": item.size_bytes,
+        "download_url": "/api/community/attachments/" + item.id,
+        "created_at": (
+            item.created_at.isoformat()
+            if item.created_at else None
+        ),
+    }
+
+
+def require_community_member(user):
+    allowed_roles = (
+        UserRole.LAWYER,
+        UserRole.TRAINEE,
+        UserRole.CLIENT,
+    )
+    if user.role not in allowed_roles:
+        raise HTTPException(
+            403,
+            "المجتمع القانوني متاح للمحامين والمتدربين والموكلين فقط"
+        )
+
+
+def serialize_community_post(post, db, current_user):
+    author = db.query(User).filter(
+        User.id == post.author_id
+    ).first()
+
+    profile = None
+    if author:
+        if author.role == UserRole.LAWYER:
+            profile = author.lawyer_profile
+        elif author.role == UserRole.TRAINEE:
+            profile = author.trainee_profile
+        elif author.role == UserRole.CLIENT:
+            profile = author.client_profile
+
+    reactions = db.query(CommunityReaction).filter(
+        CommunityReaction.post_id == post.id
+    ).count()
+
+    comments = db.query(CommunityComment).filter(
+        CommunityComment.post_id == post.id,
+        CommunityComment.status == "published"
+    ).count()
+
+    liked = db.query(CommunityReaction.id).filter(
+        CommunityReaction.post_id == post.id,
+        CommunityReaction.user_id == current_user.id
+    ).first() is not None
+
+    bookmarked = db.query(CommunityBookmark.id).filter(
+        CommunityBookmark.post_id == post.id,
+        CommunityBookmark.user_id == current_user.id
+    ).first() is not None
+
+    try:
+        tags = json.loads(post.tags) if post.tags else []
+        if not isinstance(tags, list):
+            tags = []
+    except (ValueError, TypeError):
+        tags = []
+
+    author_data = None
+    if author:
+        role_value = getattr(author.role, "value", str(author.role))
+        author_data = {
+            "id": author.id,
+            "full_name": author.full_name,
+            "role": role_value,
+            "profile_image": getattr(profile, "profile_image", None),
+            "specialties": (
+                getattr(profile, "specialties", None)
+                if author.role == UserRole.LAWYER else None
+            ),
+            "city": getattr(profile, "city", None),
+        }
+
+    return {
+        "id": post.id,
+        "title": post.title,
+        "body": post.body,
+        "category": post.category,
+        "legal_question": post.legal_question,
+        "tags": tags,
+        "created_at": post.created_at,
+        "updated_at": post.updated_at,
+        "author": author_data,
+        "reactions_count": reactions,
+        "comments_count": comments,
+        "is_liked": liked,
+        "is_bookmarked": bookmarked,
+    }
+
+
+def get_visible_community_post(db, post_id):
+    post = db.query(CommunityPost).filter(
+        CommunityPost.id == post_id,
+        CommunityPost.status == "published"
+    ).first()
+
+    if not post:
+        raise HTTPException(404, "المنشور غير موجود أو غير متاح")
+
+    return post
+
+
+def require_lawyer_account(user):
+    if user.role != UserRole.LAWYER:
+        raise HTTPException(403, "هذه الخدمة مخصصة للمحامين فقط")
+
+
+def serialize_lawyer_friend(user):
+    profile = user.lawyer_profile
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "city": profile.city if profile else None,
+        "country": profile.country if profile else None,
+        "bio": profile.bio if profile else None,
+        "specialties": profile.specialties if profile else None,
+        "years_experience": profile.years_experience if profile else 0,
+        "profile_image": profile.profile_image if profile else None,
+    }
+
+
+@app.get("/api/community/friends/search")
+def search_lawyer_friends(
+    q: str = Query("", max_length=100),
+    limit: int = Query(20, ge=1, le=50),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    query = db.query(User).join(
+        Lawyer, Lawyer.user_id == User.id
+    ).filter(
+        User.role == UserRole.LAWYER,
+        User.is_active == 1,
+        User.id != current_user.id
+    )
+
+    if q.strip():
+        term = f"%{q.strip()}%"
+        query = query.filter(
+            User.full_name.ilike(term)
+        )
+
+    lawyers = query.order_by(User.full_name.asc()).limit(limit).all()
+
+    return {
+        "lawyers": [serialize_lawyer_friend(user) for user in lawyers]
+    }
+
+
+@app.get("/api/community/friends")
+def get_lawyer_friends(
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    friendships = db.query(LawyerFriendship).filter(
+        LawyerFriendship.status == "accepted",
+        LawyerFriendship.deletion_status != "pending",
+        (
+            (LawyerFriendship.requester_id == current_user.id) |
+            (LawyerFriendship.addressee_id == current_user.id)
+        )
+    ).order_by(LawyerFriendship.updated_at.desc()).all()
+
+    friend_ids = [
+        item.addressee_id if item.requester_id == current_user.id
+        else item.requester_id
+        for item in friendships
+    ]
+
+    users = db.query(User).filter(
+        User.id.in_(friend_ids),
+        User.role == UserRole.LAWYER,
+        User.is_active == 1
+    ).all() if friend_ids else []
+
+    user_map = {user.id: user for user in users}
+
+    return {
+        "friends": [
+            serialize_lawyer_friend(user_map[user_id])
+            for user_id in friend_ids if user_id in user_map
+        ],
+        "count": len([user_id for user_id in friend_ids if user_id in user_map])
+    }
+
+
+@app.get("/api/community/friends/requests")
+def get_lawyer_friend_requests(
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    incoming = db.query(LawyerFriendship).filter(
+        LawyerFriendship.addressee_id == current_user.id,
+        LawyerFriendship.status == "pending"
+    ).order_by(LawyerFriendship.created_at.desc()).all()
+
+    outgoing = db.query(LawyerFriendship).filter(
+        LawyerFriendship.requester_id == current_user.id,
+        LawyerFriendship.status == "pending"
+    ).order_by(LawyerFriendship.created_at.desc()).all()
+
+    incoming_ids = [item.requester_id for item in incoming]
+    outgoing_ids = [item.addressee_id for item in outgoing]
+    all_ids = set(incoming_ids + outgoing_ids)
+
+    users = db.query(User).filter(User.id.in_(all_ids)).all() if all_ids else []
+    user_map = {user.id: user for user in users}
+
+    return {
+        "incoming": [
+            {
+                "request_id": item.id,
+                "created_at": item.created_at,
+                "lawyer": serialize_lawyer_friend(user_map[item.requester_id])
+            }
+            for item in incoming if item.requester_id in user_map
+        ],
+        "outgoing": [
+            {
+                "request_id": item.id,
+                "created_at": item.created_at,
+                "lawyer": serialize_lawyer_friend(user_map[item.addressee_id])
+            }
+            for item in outgoing if item.addressee_id in user_map
+        ]
+    }
+
+
+@app.post("/api/community/friends/requests/{lawyer_user_id}")
+def send_lawyer_friend_request(
+    lawyer_user_id: str,
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    if lawyer_user_id == current_user.id:
+        raise HTTPException(400, "لا يمكنك إرسال طلب صداقة لنفسك")
+
+    target = db.query(User).filter(
+        User.id == lawyer_user_id,
+        User.role == UserRole.LAWYER,
+        User.is_active == 1
+    ).first()
+
+    if not target:
+        raise HTTPException(404, "المحامي غير موجود أو حسابه غير نشط")
+
+    # تسلسل طلبات الصداقة المتزامنة بين المحاميين نفسيهما
+    pair_key = "legalnet-friend-chat:" + ":".join(sorted([current_user.id, lawyer_user_id]))
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:pair_key, 0))"),
+        {"pair_key": pair_key}
+    )
+
+    existing = db.query(LawyerFriendship).filter(
+        (
+            (LawyerFriendship.requester_id == current_user.id) &
+            (LawyerFriendship.addressee_id == lawyer_user_id)
+        ) |
+        (
+            (LawyerFriendship.requester_id == lawyer_user_id) &
+            (LawyerFriendship.addressee_id == current_user.id)
+        )
+    ).first()
+
+    if existing:
+        if getattr(existing, "deletion_status", "none") == "pending":
+            raise HTTPException(409, "تجري إزالة الصداقة السابقة؛ أعد المحاولة بعد اكتمالها")
+        if existing.status == "accepted":
+            raise HTTPException(409, "هذا المحامي موجود بالفعل ضمن أصدقائك")
+        if existing.status == "pending":
+            raise HTTPException(409, "يوجد طلب صداقة قائم بالفعل")
+        if existing.status == "rejected":
+            raise HTTPException(409, "طلب الصداقة السابق مرفوض")
+        if existing.status == "cancelled":
+            # إعادة استخدام السجل الملغى بالاتجاه الجديد
+            existing.requester_id = current_user.id
+            existing.addressee_id = target.id
+            existing.status = "pending"
+            existing.updated_at = datetime.datetime.now(timezone.utc)
+            db.commit()
+            send_notification_to_user(
+                target.id,
+                "طلب صداقة جديد",
+                f"أرسل لك المحامي {current_user.full_name} طلب صداقة.",
+                notification_type="friend_request",
+                target_type="friend_request",
+                target_id=existing.id,
+                dedupe_key=f"friend_request:{existing.id}:{existing.updated_at.isoformat()}"
+            )
+            return {"message": "تم إرسال طلب الصداقة", "request_id": existing.id}
+
+    friendship = LawyerFriendship(
+        requester_id=current_user.id,
+        addressee_id=target.id,
+        status="pending"
+    )
+    db.add(friendship)
+
+    try:
+        db.commit()
+        db.refresh(friendship)
+    except Exception:
+        db.rollback()
+        raise HTTPException(409, "تعذر إنشاء الطلب، ربما يوجد طلب آخر قائم")
+
+    send_notification_to_user(
+        target.id,
+        "طلب صداقة جديد",
+        f"أرسل لك المحامي {current_user.full_name} طلب صداقة.",
+        notification_type="friend_request",
+        target_type="friend_request",
+        target_id=friendship.id,
+        dedupe_key=f"friend_request:{friendship.id}:{friendship.updated_at.isoformat()}"
+    )
+
+    return {"message": "تم إرسال طلب الصداقة", "request_id": friendship.id}
+
+
+@app.post("/api/community/friends/requests/{request_id}/accept")
+def accept_lawyer_friend_request(
+    request_id: str,
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    pair_row = db.query(
+        LawyerFriendship.requester_id,
+        LawyerFriendship.addressee_id
+    ).filter(LawyerFriendship.id == request_id).first()
+
+    if not pair_row:
+        raise HTTPException(404, "طلب الصداقة غير موجود")
+
+    pair_key = "legalnet-friend-chat:" + ":".join(sorted(pair_row))
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:pair_key, 0))"),
+        {"pair_key": pair_key}
+    )
+
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == request_id,
+        LawyerFriendship.addressee_id == current_user.id,
+        LawyerFriendship.status == "pending"
+    ).first()
+
+    if not friendship:
+        raise HTTPException(404, "طلب الصداقة غير موجود أو لم يعد متاحاً")
+
+    requester = db.query(User).filter(
+        User.id == friendship.requester_id,
+        User.role == UserRole.LAWYER,
+        User.is_active == 1
+    ).first()
+
+    if not requester:
+        raise HTTPException(404, "صاحب الطلب غير موجود أو حسابه غير نشط")
+
+    friendship.status = "accepted"
+    friendship.updated_at = datetime.datetime.now(timezone.utc)
+    db.commit()
+
+    send_notification_to_user(
+        requester.id,
+        "تم قبول طلب الصداقة",
+        f"قبل المحامي {current_user.full_name} طلب الصداقة.",
+        notification_type="friend_accepted",
+        target_type="friend_request",
+        target_id=friendship.id,
+        dedupe_key=f"friend_accepted:{friendship.id}:{friendship.updated_at.isoformat()}"
+    )
+
+    return {"message": "تم قبول طلب الصداقة"}
+
+
+@app.post("/api/community/friends/requests/{request_id}/reject")
+def reject_lawyer_friend_request(
+    request_id: str,
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    pair_row = db.query(
+        LawyerFriendship.requester_id,
+        LawyerFriendship.addressee_id
+    ).filter(LawyerFriendship.id == request_id).first()
+
+    if not pair_row:
+        raise HTTPException(404, "طلب الصداقة غير موجود")
+
+    pair_key = "legalnet-friend-chat:" + ":".join(sorted(pair_row))
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:pair_key, 0))"),
+        {"pair_key": pair_key}
+    )
+
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == request_id,
+        LawyerFriendship.addressee_id == current_user.id,
+        LawyerFriendship.status == "pending"
+    ).first()
+
+    if not friendship:
+        raise HTTPException(404, "طلب الصداقة غير موجود أو لم يعد متاحاً")
+
+    friendship.status = "rejected"
+    friendship.updated_at = datetime.datetime.now(timezone.utc)
+    db.commit()
+
+    return {"message": "تم رفض طلب الصداقة"}
+
+
+@app.delete("/api/community/friends/requests/{request_id}")
+def cancel_lawyer_friend_request(
+    request_id: str,
+    current_user=Depends(get_current_user),
+    db: Session=Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    pair_row = db.query(
+        LawyerFriendship.requester_id,
+        LawyerFriendship.addressee_id
+    ).filter(LawyerFriendship.id == request_id).first()
+
+    if not pair_row:
+        raise HTTPException(404, "طلب الصداقة غير موجود")
+
+    pair_key = "legalnet-friend-chat:" + ":".join(sorted(pair_row))
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:pair_key, 0))"),
+        {"pair_key": pair_key}
+    )
+
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == request_id,
+        LawyerFriendship.requester_id == current_user.id,
+        LawyerFriendship.status == "pending"
+    ).first()
+
+    if not friendship:
+        raise HTTPException(404, "طلب الصداقة غير موجود أو لم يعد متاحاً")
+
+    friendship.status = "cancelled"
+    friendship.updated_at = datetime.datetime.now(timezone.utc)
+    db.commit()
+
+    return {"message": "تم إلغاء طلب الصداقة"}
+
+
+
+def _friendship_pair_lock(db, first_id, second_id):
+    first_id, second_id = sorted([first_id, second_id])
+    pair_key = "legalnet-friend-chat:" + first_id + ":" + second_id
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:pair_key, 0))"),
+        {"pair_key": pair_key}
+    )
+    return first_id, second_id
+
+
+def _finish_friendship_deletion(db, friendship_id):
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == friendship_id
+    ).first()
+
+    if not friendship:
+        return False
+
+    # Always acquire the pair lock before locking the friendship row.
+    first_id, second_id = _friendship_pair_lock(
+        db, friendship.requester_id, friendship.addressee_id
+    )
+
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == friendship_id
+    ).with_for_update().first()
+
+    if not friendship:
+        db.commit()
+        return False
+
+    if friendship.deletion_status != "pending":
+        db.commit()
+        return False
+
+    friendship.deletion_attempts = (friendship.deletion_attempts or 0) + 1
+    friendship.deletion_last_error = None
+    db.flush()
+
+    conversation = db.query(LegalConversation).filter(
+        LegalConversation.conversation_type == "friendship",
+        LegalConversation.user_id == first_id,
+        LegalConversation.friend_user_id == second_id
+    ).first()
+
+    try:
+        if conversation:
+            messages = db.query(LegalConversationMessage).filter(
+                LegalConversationMessage.conversation_id == conversation.id
+            ).all()
+
+            for message in messages:
+                attachments = db.query(LegalMessageAttachment).filter(
+                    LegalMessageAttachment.legal_message_id == message.id
+                ).all()
+
+                # Delete remote objects first. S3 DeleteObject is safe to retry.
+                for attachment in attachments:
+                    filebase_s3_client().delete_object(
+                        Bucket=os.environ["FILEBASE_BUCKET"],
+                        Key=attachment.object_key
+                    )
+
+                for attachment in attachments:
+                    db.delete(attachment)
+
+            db.flush()
+
+            for message in messages:
+                db.delete(message)
+
+            db.flush()
+            db.delete(conversation)
+
+        db.delete(friendship)
+        db.commit()
+        return True
+
+    except Exception as exc:
+        db.rollback()
+
+        # Persist retry state in a fresh transaction after a failed attempt.
+        _friendship_pair_lock(db, first_id, second_id)
+
+        retry_row = db.query(LawyerFriendship).filter(
+            LawyerFriendship.id == friendship_id
+        ).with_for_update().first()
+
+        if retry_row:
+            retry_row.deletion_status = "pending"
+            retry_row.deletion_attempts = (retry_row.deletion_attempts or 0) + 1
+            retry_row.deletion_last_error = str(exc)[:1500]
+            if not retry_row.deletion_started_at:
+                retry_row.deletion_started_at = datetime.datetime.now(timezone.utc)
+            db.commit()
+
+        raise HTTPException(
+            502,
+            "لم يكتمل حذف مرفقات المحادثة. حُفظت حالة الحذف ويمكن إعادة المحاولة."
+        )
+
+
+@app.delete("/api/community/friends/{lawyer_user_id}")
+def remove_lawyer_friend(
+    lawyer_user_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_lawyer_account(current_user)
+
+    if lawyer_user_id == current_user.id:
+        raise HTTPException(400, "لا يمكنك حذف نفسك من قائمة الأصدقاء")
+
+    first_id, second_id = _friendship_pair_lock(
+        db, current_user.id, lawyer_user_id
+    )
+
+    friendship = db.query(LawyerFriendship).filter(
+        (
+            (LawyerFriendship.requester_id == first_id) &
+            (LawyerFriendship.addressee_id == second_id)
+        ) |
+        (
+            (LawyerFriendship.requester_id == second_id) &
+            (LawyerFriendship.addressee_id == first_id)
+        )
+    ).with_for_update().first()
+
+    if not friendship:
+        raise HTTPException(404, "الصداقة غير موجودة")
+
+    if friendship.status != "accepted" and friendship.deletion_status != "pending":
+        raise HTTPException(404, "الصداقة غير موجودة أو لم تعد مقبولة")
+
+    friendship.deletion_status = "pending"
+    if not friendship.deletion_started_at:
+        friendship.deletion_started_at = datetime.datetime.now(timezone.utc)
+    friendship.deletion_last_error = None
+    db.commit()
+
+    deleted = _finish_friendship_deletion(db, friendship.id)
+
+    if not deleted:
+        raise HTTPException(409, "تعذر إكمال حذف الصداقة؛ أعد المحاولة")
+
+    return {"message": "تم حذف الصداقة ومحادثتها ومرفقاتها نهائياً"}
+
+
+@app.post("/admin/community/friendships/{friendship_id}/retry-deletion")
+def admin_retry_friendship_deletion(
+    friendship_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(403, "هذه العملية متاحة للإدارة فقط")
+
+    friendship = db.query(LawyerFriendship).filter(
+        LawyerFriendship.id == friendship_id,
+        LawyerFriendship.deletion_status == "pending"
+    ).first()
+
+    if not friendship:
+        raise HTTPException(404, "لا توجد عملية حذف معلّقة بهذا المعرّف")
+
+    deleted = _finish_friendship_deletion(db, friendship.id)
+
+    if not deleted:
+        raise HTTPException(409, "لم تكتمل إعادة محاولة الحذف")
+
+    return {"message": "اكتمل تنظيف المحادثة وحذف سجل الصداقة"}
+
+@app.post("/api/community/posts/{post_id}/attachments")
+async def upload_community_post_attachment(
+    post_id: str,
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role != UserRole.LAWYER:
+        raise HTTPException(403, "رفع المرفقات متاح للمحامي صاحب المنشور فقط")
+
+    lock_connection = None
+    lock_key = None
+
+    try:
+        lock_connection, lock_key = acquire_community_attachment_lock(post_id)
+
+        post = db.query(CommunityPost).filter(
+            CommunityPost.id == post_id,
+            CommunityPost.status == "published"
+        ).with_for_update().first()
+
+        if not post:
+            raise HTTPException(404, "المنشور غير موجود أو غير متاح")
+
+        if post.author_id != current_user.id:
+            raise HTTPException(403, "لا تملك صلاحية تعديل مرفقات هذا المنشور")
+
+        count = db.query(CommunityPostAttachment).filter(
+            CommunityPostAttachment.post_id == post_id
+        ).count()
+
+        if count >= COMMUNITY_ATTACHMENT_MAX_COUNT:
+            raise HTTPException(400, "الحد الأقصى 10 مرفقات للمنشور")
+
+        filename, content_type = validate_attachment(file)
+        content = await file.read(ATTACHMENT_MAX_BYTES + 1)
+
+        if not content:
+            raise HTTPException(400, "الملف فارغ")
+
+        if len(content) > ATTACHMENT_MAX_BYTES:
+            raise HTTPException(413, "الحد الأقصى لحجم الملف 15 ميغابايت")
+
+        try:
+            validate_community_attachment(
+                filename,
+                content,
+                declared_content_type=content_type,
+            )
+        except AttachmentValidationError as exc:
+            raise HTTPException(415, str(exc))
+
+        object_key = "legalnet-private/community/" + uuid.uuid4().hex
+
+        item = CommunityPostAttachment(
+            post_id=post.id,
+            uploader_id=current_user.id,
+            object_key=object_key,
+            original_filename=filename[:255],
+            content_type=content_type,
+            size_bytes=len(content),
+            storage_status="uploading"
+        )
+
+        # تسجيل المرفق قبل رفع الملف إلى التخزين.
+        db.add(item)
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise HTTPException(500, "تعذر تسجيل المرفق قبل رفعه")
+
+        try:
+            upload_attachment_to_filebase(
+                object_key, content, content_type
+            )
+        except Exception:
+            try:
+                filebase_s3_client().delete_object(
+                    Bucket=os.environ["FILEBASE_BUCKET"],
+                    Key=object_key
+                )
+                db.delete(item)
+                db.commit()
+            except Exception:
+                db.rollback()
+                warnings.warn(
+                    "تعذر تنظيف مرفق مجتمع فاشل؛ "
+                    "بقي سجل uploading للمراجعة الإدارية"
+                )
+
+            raise HTTPException(502, "تعذر رفع المرفق إلى التخزين")
+
+        try:
+            current_post = db.query(CommunityPost).filter(
+                CommunityPost.id == post_id
+            ).with_for_update().first()
+
+            if (
+                not current_post
+                or current_post.status != "published"
+                or current_post.author_id != current_user.id
+            ):
+                try:
+                    filebase_s3_client().delete_object(
+                        Bucket=os.environ["FILEBASE_BUCKET"],
+                        Key=object_key
+                    )
+                    db.delete(item)
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                    warnings.warn(
+                        "تعذر تنظيف مرفق رُفع بعد إزالة المنشور؛ "
+                        "بقي سجله للمراجعة"
+                    )
+
+                raise HTTPException(
+                    409,
+                    "تغيرت حالة المنشور أثناء رفع المرفق"
+                )
+
+            item.storage_status = "ready"
+            db.commit()
+
+        except HTTPException:
+            raise
+        except Exception:
+            db.rollback()
+            warnings.warn(
+                "تم رفع ملف مجتمع لكن تعذر اعتماد سجله؛ "
+                "بقي بحالة uploading"
+            )
+            raise HTTPException(
+                503,
+                "تم رفع الملف لكن تعذر اعتماد المرفق؛ "
+                "يحتاج إلى مراجعة إدارية"
+            )
+
+        return community_attachment_payload(item)
+
+    finally:
+        release_community_attachment_lock(lock_connection, lock_key)
+
+
+@app.get("/api/community/posts/{post_id}/attachments")
+def list_community_post_attachments(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role not in (
+        UserRole.LAWYER,
+        UserRole.TRAINEE,
+        UserRole.CLIENT,
+        UserRole.ADMIN
+    ):
+        raise HTTPException(403, "لا تملك صلاحية الاطلاع على مرفقات المجتمع")
+    get_visible_community_post(db, post_id)
+
+    items = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.post_id == post_id,
+        CommunityPostAttachment.storage_status == "ready"
+    ).order_by(CommunityPostAttachment.created_at.asc()).all()
+
+    return {
+        "attachments": [
+            community_attachment_payload(item) for item in items
+        ]
+    }
+
+
+@app.get("/api/community/attachments/{attachment_id}")
+def download_community_attachment(
+    attachment_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role not in (
+        UserRole.LAWYER,
+        UserRole.TRAINEE,
+        UserRole.CLIENT,
+        UserRole.ADMIN
+    ):
+        raise HTTPException(403, "لا تملك صلاحية الاطلاع على مرفقات المجتمع")
+
+    item = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.id == attachment_id
+    ).first()
+
+    if not item or item.storage_status != "ready":
+        raise HTTPException(404, "المرفق غير موجود أو غير جاهز")
+
+    get_visible_community_post(db, item.post_id)
+
+    try:
+        result = filebase_s3_client().get_object(
+            Bucket=os.environ["FILEBASE_BUCKET"],
+            Key=item.object_key
+        )
+        try:
+            content = result["Body"].read(ATTACHMENT_MAX_BYTES + 1)
+        finally:
+            result["Body"].close()
+
+        if len(content) > ATTACHMENT_MAX_BYTES:
+            raise HTTPException(502, "حجم الملف المخزن غير صالح")
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "تعذر استرجاع المرفق من التخزين")
+
+    filename = quote(item.original_filename)
+
+    return Response(
+        content=content,
+        media_type=item.content_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        }
+    )
+
+
+@app.delete("/api/community/attachments/{attachment_id}")
+def delete_community_attachment(
+    attachment_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    initial_item = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.id == attachment_id
+    ).first()
+
+    if not initial_item:
+        raise HTTPException(404, "المرفق غير موجود")
+
+    post_id = initial_item.post_id
+    lock_connection = None
+    lock_key = None
+
+    try:
+        lock_connection, lock_key = acquire_community_attachment_lock(post_id)
+
+        item = db.query(CommunityPostAttachment).filter(
+            CommunityPostAttachment.id == attachment_id,
+            CommunityPostAttachment.post_id == post_id
+        ).with_for_update().first()
+
+        if not item:
+            raise HTTPException(404, "المرفق غير موجود")
+
+        if item.storage_status != "ready":
+            raise HTTPException(409, "لا يمكن حذف مرفق ما زال قيد الرفع")
+
+        post = db.query(CommunityPost).filter(
+            CommunityPost.id == post_id
+        ).first()
+
+        if not post:
+            raise HTTPException(404, "المنشور غير موجود")
+
+        is_admin = current_user.role == UserRole.ADMIN
+        is_owner = (
+            current_user.role == UserRole.LAWYER
+            and post.author_id == current_user.id
+        )
+
+        if not (is_admin or is_owner):
+            raise HTTPException(403, "لا تملك صلاحية حذف هذا المرفق")
+
+        try:
+            filebase_s3_client().delete_object(
+                Bucket=os.environ["FILEBASE_BUCKET"],
+                Key=item.object_key
+            )
+        except Exception:
+            raise HTTPException(
+                502,
+                "تعذر حذف الملف من التخزين، لم يُحذف سجله"
+            )
+
+        db.delete(item)
+        db.commit()
+
+        return {"message": "تم حذف المرفق بنجاح"}
+
+    finally:
+        release_community_attachment_lock(lock_connection, lock_key)
+
+
+@app.get("/api/community/posts")
+def list_community_posts(
+    q: str = Query("", max_length=150),
+    category: str = Query("", max_length=80),
+    tag: str = Query("", max_length=40),
+    author_id: Optional[str] = Query(None, max_length=100),
+    sort: str = Query("latest"),
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+
+    if sort not in ("latest", "popular"):
+        raise HTTPException(400, "ترتيب المنشورات غير صالح")
+
+    query = db.query(CommunityPost).filter(
+        CommunityPost.status == "published"
+    )
+
+    if q.strip():
+        term = f"%{q.strip()}%"
+        query = query.filter(
+            (CommunityPost.title.ilike(term)) |
+            (CommunityPost.body.ilike(term)) |
+            (CommunityPost.legal_question.ilike(term)) |
+            (CommunityPost.tags.ilike(term))
+        )
+
+    if category.strip():
+        query = query.filter(CommunityPost.category == category.strip())
+
+    if tag.strip():
+        query = query.filter(CommunityPost.tags.ilike(f"%{tag.strip()}%"))
+
+    if author_id:
+        query = query.filter(CommunityPost.author_id == author_id)
+
+    total = query.count()
+
+    if sort == "latest":
+        posts = query.order_by(
+            CommunityPost.created_at.desc()
+        ).offset(offset).limit(limit).all()
+    else:
+        reaction_counts = db.query(
+            CommunityReaction.post_id.label("post_id"),
+            func.count(CommunityReaction.id).label("reaction_count")
+        ).group_by(CommunityReaction.post_id).subquery()
+
+        posts = query.outerjoin(
+            reaction_counts,
+            CommunityPost.id == reaction_counts.c.post_id
+        ).order_by(
+            func.coalesce(reaction_counts.c.reaction_count, 0).desc(),
+            CommunityPost.created_at.desc()
+        ).offset(offset).limit(limit).all()
+
+    return {
+        "posts": [
+            serialize_community_post(post, db, current_user)
+            for post in posts
+        ],
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    }
+
+
+@app.post("/api/community/posts")
+def create_community_post(
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role != UserRole.LAWYER:
+        raise HTTPException(403, "نشر القضايا متاح للمحامين فقط")
+
+    title = data.get("title")
+    body = data.get("body")
+    category = data.get("category")
+    question = data.get("legal_question")
+    tags = data.get("tags", [])
+
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 250:
+        raise HTTPException(400, "عنوان المنشور مطلوب وبحد أقصى 250 حرفاً")
+
+    if not isinstance(body, str) or not body.strip() or len(body.strip()) > 20000:
+        raise HTTPException(400, "محتوى المنشور مطلوب وبحد أقصى 20000 حرف")
+
+    allowed_categories = {
+        "مدنية", "جنائية", "تجارية", "أسرية",
+        "إدارية", "عمالية", "دستورية", "أخرى"
+    }
+
+    if not isinstance(category, str) or category not in allowed_categories:
+        raise HTTPException(400, "نوع القضية غير صالح")
+
+    if question is not None and (
+        not isinstance(question, str) or len(question) > 5000
+    ):
+        raise HTTPException(400, "السؤال القانوني غير صالح")
+
+    if not isinstance(tags, list) or len(tags) > 15:
+        raise HTTPException(400, "قائمة الوسوم غير صالحة")
+
+    clean_tags = []
+    for tag in tags:
+        if not isinstance(tag, str) or len(tag.strip()) > 40:
+            raise HTTPException(400, "أحد الوسوم غير صالح")
+        if tag.strip():
+            clean_tags.append(tag.strip())
+
+    post = CommunityPost(
+        author_id=current_user.id,
+        title=title.strip(),
+        body=body.strip(),
+        category=category,
+        legal_question=question.strip() if question else None,
+        tags=json.dumps(clean_tags, ensure_ascii=False),
+        status="published"
+    )
+
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+
+    return {
+        "message": "تم نشر الموضوع القانوني",
+        "post": serialize_community_post(post, db, current_user)
+    }
+
+
+@app.get("/api/community/posts/{post_id}")
+def get_community_post(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    post = get_visible_community_post(db, post_id)
+    return serialize_community_post(post, db, current_user)
+
+
+@app.post("/api/community/posts/{post_id}/view")
+def record_community_post_view(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    post = get_visible_community_post(db, post_id)
+
+    if post.author_id != current_user.id:
+        statement = pg_insert(CommunityPostView).values(
+            id=str(uuid.uuid4()),
+            post_id=post_id,
+            user_id=current_user.id,
+            created_at=datetime.datetime.now(timezone.utc)
+        ).on_conflict_do_nothing(
+            index_elements=["post_id", "user_id"]
+        )
+        db.execute(statement)
+        db.commit()
+
+    views_count = db.query(CommunityPostView).filter(
+        CommunityPostView.post_id == post_id
+    ).count()
+
+    return {"views_count": views_count}
+
+
+def acquire_community_attachment_lock(post_id):
+    """قفل مستقل ومتوافق مع قفل عمليات رفع مرفقات المنشور."""
+    connection = engine.connect()
+    lock_key = f"legalnet-community-attachments:{post_id}"
+    acquired = False
+
+    try:
+        connection.execute(
+            text("SELECT pg_advisory_lock(hashtextextended(:lock_key, 0))"),
+            {"lock_key": lock_key}
+        )
+        acquired = True
+        connection.commit()
+        return connection, lock_key
+
+    except Exception:
+        if acquired:
+            try:
+                connection.execute(
+                    text("SELECT pg_advisory_unlock(hashtextextended(:lock_key, 0))"),
+                    {"lock_key": lock_key}
+                )
+                connection.commit()
+            except Exception:
+                connection.invalidate()
+        connection.close()
+        raise
+
+
+def release_community_attachment_lock(connection, lock_key):
+    if connection is None:
+        return
+
+    try:
+        connection.execute(
+            text("SELECT pg_advisory_unlock(hashtextextended(:lock_key, 0))"),
+            {"lock_key": lock_key}
+        )
+        connection.commit()
+    except Exception:
+        warnings.warn("تعذر تحرير قفل مرفقات المجتمع؛ سيتم إبطال الاتصال")
+        connection.invalidate()
+    finally:
+        connection.close()
+
+
+def cleanup_community_post_attachments(db, post_id):
+    """تنظيف المرفقات بعد انتظار انتهاء أي عملية رفع على المنشور."""
+    lock_connection = None
+    lock_key = None
+
+    try:
+        lock_connection, lock_key = acquire_community_attachment_lock(post_id)
+
+        items = db.query(CommunityPostAttachment).filter(
+            CommunityPostAttachment.post_id == post_id
+        ).all()
+
+        failed = 0
+        now = datetime.datetime.now(timezone.utc)
+
+        for item in items:
+            if item.storage_status == "uploading":
+                created_at = item.created_at
+
+                if created_at is not None:
+                    if created_at.tzinfo is None:
+                        created_at = created_at.replace(tzinfo=timezone.utc)
+
+                    age_seconds = (now - created_at).total_seconds()
+
+                    if age_seconds < 900:
+                        failed += 1
+                        continue
+
+            try:
+                filebase_s3_client().delete_object(
+                    Bucket=os.environ["FILEBASE_BUCKET"],
+                    Key=item.object_key
+                )
+
+                db.delete(item)
+                db.commit()
+
+            except Exception:
+                db.rollback()
+                failed += 1
+                warnings.warn(
+                    "تعذر تنظيف أحد مرفقات المجتمع؛ بقي سجله للمحاولة لاحقاً"
+                )
+
+        return failed
+
+    finally:
+        release_community_attachment_lock(lock_connection, lock_key)
+
+
+@app.post("/admin/community/attachments/{attachment_id}/retry-cleanup")
+def admin_retry_stuck_community_attachment(
+    attachment_id: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    initial_item = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.id == attachment_id
+    ).first()
+
+    if not initial_item:
+        raise HTTPException(404, "سجل المرفق غير موجود")
+
+    post_id = initial_item.post_id
+    lock_connection = None
+    lock_key = None
+
+    try:
+        lock_connection, lock_key = acquire_community_attachment_lock(post_id)
+
+        item = db.query(CommunityPostAttachment).filter(
+            CommunityPostAttachment.id == attachment_id,
+            CommunityPostAttachment.post_id == post_id
+        ).with_for_update().first()
+
+        if not item:
+            raise HTTPException(404, "سجل المرفق غير موجود")
+
+        if item.storage_status != "uploading":
+            raise HTTPException(409, "المرفق ليس في حالة رفع معلّق")
+
+        if item.created_at is None:
+            raise HTTPException(
+                409,
+                "تاريخ بدء الرفع غير متاح؛ يلزم فحص يدوي"
+            )
+
+        created_at = item.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+
+        age_seconds = (
+            datetime.datetime.now(timezone.utc) - created_at
+        ).total_seconds()
+
+        if age_seconds < 900:
+            raise HTTPException(
+                409,
+                "يجب مرور 15 دقيقة على الأقل قبل إعادة التنظيف"
+            )
+
+        try:
+            filebase_s3_client().delete_object(
+                Bucket=os.environ["FILEBASE_BUCKET"],
+                Key=item.object_key
+            )
+        except Exception:
+            raise HTTPException(
+                502,
+                "تعذر حذف الملف من التخزين؛ بقي السجل لإعادة المحاولة"
+            )
+
+        db.delete(item)
+        db.commit()
+
+        return {
+            "message": "تم تنظيف المرفق العالق",
+            "attachment_id": attachment_id
+        }
+
+    finally:
+        release_community_attachment_lock(lock_connection, lock_key)
+
+
+@app.post("/admin/community/posts/{post_id}/attachments/retry-cleanup")
+def admin_retry_community_attachment_cleanup(
+    post_id: str,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    post = db.query(CommunityPost).filter(
+        CommunityPost.id == post_id
+    ).first()
+
+    if not post:
+        raise HTTPException(404, "المنشور غير موجود")
+
+    if post.status != "removed":
+        raise HTTPException(
+            409,
+            "إعادة التنظيف متاحة للمنشورات المحذوفة فقط"
+        )
+
+    remaining_before = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.post_id == post_id
+    ).count()
+
+    failed = cleanup_community_post_attachments(db, post_id)
+
+    remaining_after = db.query(CommunityPostAttachment).filter(
+        CommunityPostAttachment.post_id == post_id
+    ).count()
+
+    return {
+        "message": "اكتملت محاولة تنظيف مرفقات المنشور",
+        "attempted": remaining_before,
+        "deleted": remaining_before - remaining_after,
+        "remaining": remaining_after,
+        "failed": failed
+    }
+
+
+@app.delete("/api/community/posts/{post_id}")
+def delete_community_post(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role not in (
+        UserRole.LAWYER,
+        UserRole.ADMIN
+    ):
+        raise HTTPException(403, "لا تملك صلاحية إدارة منشورات المجتمع")
+    post = db.query(CommunityPost).filter(
+        CommunityPost.id == post_id,
+        CommunityPost.status == "published"
+    ).with_for_update().first()
+
+    if not post:
+        raise HTTPException(404, "المنشور غير موجود أو غير متاح")
+
+    if post.author_id != current_user.id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(403, "لا تملك صلاحية حذف هذا المنشور")
+
+    post.status = "removed"
+    db.query(CommunityComment).filter(
+        CommunityComment.post_id == post_id
+    ).update({"status": "removed"}, synchronize_session=False)
+    db.commit()
+
+    failed_attachments = cleanup_community_post_attachments(db, post_id)
+
+    return {
+        "message": "تم حذف المنشور",
+        "pending_attachment_cleanup": failed_attachments
+    }
+
+
+@app.get("/api/community/posts/{post_id}/comments")
+def list_community_comments(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    get_visible_community_post(db, post_id)
+
+    comments = db.query(CommunityComment).filter(
+        CommunityComment.post_id == post_id,
+        CommunityComment.status == "published"
+    ).order_by(CommunityComment.created_at.asc()).all()
+
+    result = []
+    for comment in comments:
+        author = db.query(User).filter(User.id == comment.author_id).first()
+        profile = None
+        if author and author.role == UserRole.LAWYER:
+            profile = author.lawyer_profile
+        elif author and author.role == UserRole.TRAINEE:
+            profile = author.trainee_profile
+
+        result.append({
+            "id": comment.id,
+            "post_id": comment.post_id,
+            "parent_id": comment.parent_id,
+            "body": comment.body,
+            "created_at": comment.created_at,
+            "author": {
+                "id": author.id,
+                "full_name": author.full_name,
+                "role": author.role.value,
+                "profile_image": profile.profile_image if profile else None
+            } if author else None
+        })
+
+    return {"comments": result}
+
+
+@app.post("/api/community/posts/{post_id}/comments")
+def create_community_comment(
+    post_id: str,
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    get_visible_community_post(db, post_id)
+
+    body = data.get("body")
+    parent_id = data.get("parent_id")
+
+    if not isinstance(body, str) or not body.strip() or len(body.strip()) > 10000:
+        raise HTTPException(400, "نص التعليق مطلوب وبحد أقصى 10000 حرف")
+
+    parent = None
+    if parent_id is not None:
+        if not isinstance(parent_id, str):
+            raise HTTPException(400, "معرّف التعليق الأصلي غير صالح")
+
+        parent = db.query(CommunityComment).filter(
+            CommunityComment.id == parent_id,
+            CommunityComment.post_id == post_id,
+            CommunityComment.status == "published"
+        ).first()
+
+        if not parent:
+            raise HTTPException(404, "التعليق الأصلي غير موجود في هذا المنشور")
+
+    comment = CommunityComment(
+        post_id=post_id,
+        author_id=current_user.id,
+        parent_id=parent_id,
+        body=body.strip(),
+        status="published"
+    )
+
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+
+    post_author_id = db.query(CommunityPost.author_id).filter(
+        CommunityPost.id == post_id
+    ).scalar()
+
+    recipients = {}
+
+    if parent is not None and parent.author_id != current_user.id:
+        recipients[parent.author_id] = (
+            "رد جديد على تعليقك",
+            f"رد {current_user.full_name} على تعليقك."
+        )
+
+    if (
+        post_author_id
+        and post_author_id != current_user.id
+        and post_author_id not in recipients
+    ):
+        if parent is None:
+            recipients[post_author_id] = (
+                "تعليق جديد على منشورك",
+                f"أضاف {current_user.full_name} تعليقاً على منشورك."
+            )
+        else:
+            recipients[post_author_id] = (
+                "مناقشة جديدة على منشورك",
+                f"أضاف {current_user.full_name} رداً في مناقشة منشورك."
+            )
+
+    for recipient_id, (notif_title, notif_content) in recipients.items():
+        try:
+            send_notification_to_user(
+                recipient_id,
+                notif_title,
+                notif_content,
+                notification_type=(
+                    "community_reply" if parent is not None
+                    and recipient_id == parent.author_id
+                    else "community_comment"
+                ),
+                target_type="community_comment",
+                target_id=comment.id,
+                dedupe_key=f"community_comment:{comment.id}:{recipient_id}"
+            )
+        except Exception:
+            warnings.warn("تعذر إرسال إشعار تعليق المجتمع")
+
+    comments_count = db.query(CommunityComment).filter(
+        CommunityComment.post_id == post_id,
+        CommunityComment.status == "published"
+    ).count()
+
+    return {
+        "message": "تم إضافة التعليق",
+        "comments_count": comments_count,
+        "comment": {
+            "id": comment.id,
+            "post_id": comment.post_id,
+            "parent_id": comment.parent_id,
+            "body": comment.body,
+            "created_at": comment.created_at
+        }
+    }
+
+
+@app.delete("/api/community/comments/{comment_id}")
+def delete_community_comment(
+    comment_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role not in (
+        UserRole.LAWYER,
+        UserRole.TRAINEE,
+        UserRole.CLIENT,
+        UserRole.ADMIN
+    ):
+        raise HTTPException(403, "لا تملك صلاحية إدارة تعليقات المجتمع")
+
+    comment = db.query(CommunityComment).filter(
+        CommunityComment.id == comment_id,
+        CommunityComment.status == "published"
+    ).first()
+
+    if not comment:
+        raise HTTPException(404, "التعليق غير موجود")
+
+    if comment.author_id != current_user.id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(403, "لا تملك صلاحية حذف هذا التعليق")
+
+    # إخفاء التعليق وجميع الردود المتفرعة منه
+    pending_ids = [comment.id]
+    removed_ids = set()
+
+    while pending_ids:
+        batch_ids = [
+            item_id for item_id in pending_ids
+            if item_id not in removed_ids
+        ]
+        pending_ids = []
+
+        if not batch_ids:
+            break
+
+        removed_ids.update(batch_ids)
+
+        child_ids = [
+            row[0] for row in db.query(CommunityComment.id).filter(
+                CommunityComment.parent_id.in_(batch_ids),
+                CommunityComment.status == "published"
+            ).all()
+        ]
+
+        pending_ids.extend(child_ids)
+
+    db.query(CommunityComment).filter(
+        CommunityComment.id.in_(removed_ids)
+    ).update(
+        {"status": "removed"},
+        synchronize_session=False
+    )
+
+    db.commit()
+
+    return {"message": "تم حذف التعليق والردود التابعة له"}
+
+
+@app.post("/api/community/posts/{post_id}/reaction")
+def toggle_community_reaction(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    get_visible_community_post(db, post_id)
+
+    reaction = db.query(CommunityReaction).filter(
+        CommunityReaction.post_id == post_id,
+        CommunityReaction.user_id == current_user.id
+    ).first()
+
+    if reaction:
+        db.delete(reaction)
+        db.commit()
+        reactions_count = db.query(CommunityReaction).filter(
+            CommunityReaction.post_id == post_id
+        ).count()
+        return {
+            "reacted": False,
+            "is_liked": False,
+            "reactions_count": reactions_count,
+            "message": "تم إلغاء التفاعل"
+        }
+
+    new_reaction = CommunityReaction(
+        post_id=post_id,
+        user_id=current_user.id,
+        reaction_type="like"
+    )
+    db.add(new_reaction)
+    db.commit()
+    db.refresh(new_reaction)
+
+    post = db.query(CommunityPost).filter(
+        CommunityPost.id == post_id
+    ).first()
+
+    if post and post.author_id != current_user.id:
+        try:
+            send_notification_to_user(
+                post.author_id,
+                "إعجاب جديد بمنشورك",
+                f"أعجب {current_user.full_name} بمنشورك.",
+                notification_type="community_like",
+                target_type="community_post",
+                target_id=post_id,
+                dedupe_key=f"community_like:{new_reaction.id}"
+            )
+        except Exception:
+            warnings.warn("تعذر إرسال إشعار الإعجاب")
+
+    reactions_count = db.query(CommunityReaction).filter(
+        CommunityReaction.post_id == post_id
+    ).count()
+
+    return {
+        "reacted": True,
+        "is_liked": True,
+        "reactions_count": reactions_count,
+        "message": "تم تسجيل التفاعل"
+    }
+
+
+@app.post("/api/community/posts/{post_id}/bookmark")
+def bookmark_community_post(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+    get_visible_community_post(db, post_id)
+
+    existing = db.query(CommunityBookmark).filter(
+        CommunityBookmark.post_id == post_id,
+        CommunityBookmark.user_id == current_user.id
+    ).first()
+
+    if existing:
+        return {"message": "المنشور محفوظ بالفعل"}
+
+    db.add(CommunityBookmark(
+        post_id=post_id,
+        user_id=current_user.id
+    ))
+    db.commit()
+
+    return {"message": "تم حفظ المنشور"}
+
+
+@app.delete("/api/community/posts/{post_id}/bookmark")
+def remove_community_bookmark(
+    post_id: str,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+
+    bookmark = db.query(CommunityBookmark).filter(
+        CommunityBookmark.post_id == post_id,
+        CommunityBookmark.user_id == current_user.id
+    ).first()
+
+    if not bookmark:
+        raise HTTPException(404, "المنشور غير موجود في المحفوظات")
+
+    db.delete(bookmark)
+    db.commit()
+
+    return {"message": "تمت إزالة المنشور من المحفوظات"}
+
+
+@app.get("/api/community/bookmarks")
+def list_community_bookmarks(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+
+    bookmarks = db.query(CommunityBookmark).filter(
+        CommunityBookmark.user_id == current_user.id
+    ).order_by(CommunityBookmark.created_at.desc()).all()
+
+    posts = []
+    for bookmark in bookmarks:
+        post = db.query(CommunityPost).filter(
+            CommunityPost.id == bookmark.post_id,
+            CommunityPost.status == "published"
+        ).first()
+        if post:
+            posts.append(serialize_community_post(post, db, current_user))
+
+    return {"posts": posts, "count": len(posts)}
+
+
+@app.post("/api/community/reports")
+def report_community_content(
+    data: dict,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    require_community_member(current_user)
+
+    target_type = data.get("target_type")
+    target_id = data.get("target_id")
+    reason = data.get("reason")
+
+    if target_type not in ("post", "comment"):
+        raise HTTPException(400, "نوع المحتوى المبلغ عنه غير صالح")
+
+    if not isinstance(target_id, str) or not target_id:
+        raise HTTPException(400, "معرّف المحتوى مطلوب")
+
+    if not isinstance(reason, str) or not reason.strip() or len(reason.strip()) > 2000:
+        raise HTTPException(400, "سبب الإبلاغ مطلوب وبحد أقصى 2000 حرف")
+
+    if target_type == "post":
+        target = db.query(CommunityPost).filter(
+            CommunityPost.id == target_id,
+            CommunityPost.status == "published"
+        ).first()
+    else:
+        target = db.query(CommunityComment).filter(
+            CommunityComment.id == target_id,
+            CommunityComment.status == "published"
+        ).first()
+
+        if target:
+            parent_post = db.query(CommunityPost).filter(
+                CommunityPost.id == target.post_id,
+                CommunityPost.status == "published"
+            ).first()
+
+            if not parent_post:
+                target = None
+
+    if not target:
+        raise HTTPException(404, "المحتوى غير موجود أو غير متاح")
+
+    report = CommunityReport(
+        reporter_id=current_user.id,
+        target_type=target_type,
+        target_id=target_id,
+        reason=reason.strip(),
+        status="pending"
+    )
+
+    db.add(report)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+
+        duplicate = db.query(CommunityReport).filter(
+            CommunityReport.reporter_id == current_user.id,
+            CommunityReport.target_type == target_type,
+            CommunityReport.target_id == target_id
+        ).first()
+
+        if duplicate:
+            raise HTTPException(409, "سبق أن أبلغت عن هذا المحتوى")
+
+        raise
+
+    return {"message": "تم إرسال البلاغ إلى إدارة المنصة"}
+
+
+
+
+# ============================================================
+# LegalNet: Admin Community Moderation
+# ============================================================
+
+@app.get("/admin/community/reports")
+def admin_list_community_reports(
+    status: str = Query("pending"),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    current_user=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    allowed_statuses = ("pending", "dismissed", "action_taken", "all")
+    if status not in allowed_statuses:
+        raise HTTPException(400, "حالة البلاغ غير صالحة")
+
+    query = db.query(CommunityReport)
+
+    if status != "all":
+        query = query.filter(CommunityReport.status == status)
+
+    total = query.count()
+
+    reports = query.order_by(
+        CommunityReport.created_at.desc()
+    ).offset(offset).limit(limit).all()
+
+    result = []
+
+    for report in reports:
+        reporter = db.query(User).filter(
+            User.id == report.reporter_id
+        ).first()
+
+        target = None
+
+        if report.target_type == "post":
+            target = db.query(CommunityPost).filter(
+                CommunityPost.id == report.target_id
+            ).first()
+        elif report.target_type == "comment":
+            target = db.query(CommunityComment).filter(
+                CommunityComment.id == report.target_id
+            ).first()
+
+        reviewer = None
+        if report.reviewed_by:
+            reviewer = db.query(User).filter(
+                User.id == report.reviewed_by
+            ).first()
+
+        result.append({
+            "id": report.id,
+            "target_type": report.target_type,
+            "target_id": report.target_id,
+            "reason": report.reason,
+            "status": report.status,
+            "created_at": report.created_at,
+            "reporter": {
+                "id": reporter.id,
+                "full_name": reporter.full_name
+            } if reporter else None,
+            "target": {
+                "id": target.id,
+                "content": (
+                    target.title
+                    if report.target_type == "post"
+                    else target.body
+                ),
+                "status": target.status
+            } if target else None,
+            "reviewed_by": {
+                "id": reviewer.id,
+                "full_name": reviewer.full_name
+            } if reviewer else None,
+            "reviewed_at": report.reviewed_at,
+            "resolution": report.resolution
+        })
+
+    return {
+        "reports": result,
+        "total": total,
+        "limit": limit,
+        "offset": offset
+    }
+
+
+@app.post("/admin/community/reports/{report_id}/review")
+def admin_review_community_report(
+    report_id: str,
+    data: dict,
+    current_user=Depends(require_admin),
+    db: Session = Depends(get_db)
+):
+    action = data.get("action")
+    resolution = data.get("resolution", "")
+
+    if action not in ("dismiss", "remove"):
+        raise HTTPException(400, "قرار المراجعة غير صالح")
+
+    if not isinstance(resolution, str) or len(resolution.strip()) > 2000:
+        raise HTTPException(400, "تفاصيل القرار يجب ألا تتجاوز 2000 حرف")
+
+    report = db.query(CommunityReport).filter(
+        CommunityReport.id == report_id
+    ).with_for_update().first()
+
+    if not report:
+        raise HTTPException(404, "البلاغ غير موجود")
+
+    if report.status != "pending":
+        raise HTTPException(409, "سبق أن تمت مراجعة هذا البلاغ")
+
+    cleanup_post_id = None
+
+    if action == "remove":
+        if report.target_type == "post":
+            target = db.query(CommunityPost).filter(
+                CommunityPost.id == report.target_id
+            ).with_for_update().first()
+
+            if not target:
+                raise HTTPException(404, "المنشور المبلّغ عنه غير موجود")
+
+            target.status = "removed"
+            cleanup_post_id = target.id
+
+            db.query(CommunityComment).filter(
+                CommunityComment.post_id == target.id
+            ).update(
+                {"status": "removed"},
+                synchronize_session=False
+            )
+
+        elif report.target_type == "comment":
+            target = db.query(CommunityComment).filter(
+                CommunityComment.id == report.target_id
+            ).with_for_update().first()
+
+            if not target:
+                raise HTTPException(404, "التعليق المبلّغ عنه غير موجود")
+
+            pending_ids = [target.id]
+            removed_ids = set()
+
+            while pending_ids:
+                batch_ids = [
+                    item_id for item_id in pending_ids
+                    if item_id not in removed_ids
+                ]
+                pending_ids = []
+
+                if not batch_ids:
+                    break
+
+                removed_ids.update(batch_ids)
+
+                child_ids = [
+                    row[0] for row in db.query(
+                        CommunityComment.id
+                    ).filter(
+                        CommunityComment.parent_id.in_(batch_ids),
+                        CommunityComment.status == "published"
+                    ).all()
+                ]
+
+                pending_ids.extend(child_ids)
+
+            db.query(CommunityComment).filter(
+                CommunityComment.id.in_(removed_ids)
+            ).update(
+                {"status": "removed"},
+                synchronize_session=False
+            )
+
+        else:
+            raise HTTPException(400, "نوع المحتوى في البلاغ غير صالح")
+
+        report.status = "action_taken"
+        default_resolution = "تمت إزالة المحتوى المخالف"
+
+    else:
+        report.status = "dismissed"
+        default_resolution = "تم رفض البلاغ بعد المراجعة"
+
+    report.reviewed_by = current_user.id
+    report.reviewed_at = datetime.datetime.now(timezone.utc)
+    report.resolution = resolution.strip() or default_resolution
+
+    db.commit()
+
+    failed_attachments = 0
+    if cleanup_post_id:
+        failed_attachments = cleanup_community_post_attachments(
+            db, cleanup_post_id
+        )
+
+    return {
+        "message": (
+            "تمت إزالة المحتوى وتسجيل قرار المراجعة"
+            if action == "remove"
+            else "تم رفض البلاغ وتسجيل قرار المراجعة"
+        ),
+        "report_id": report.id,
+        "status": report.status,
+        "resolution": report.resolution,
+        "pending_attachment_cleanup": failed_attachments
+    }
+
+
 # 15. الشكاوى والإشعارات
 # ============================================================
 @app.post("/complaints")
@@ -5294,15 +7819,63 @@ def create_complaint(data: dict, current_user=Depends(get_current_user), db=Depe
 
 @app.get("/notifications")
 def get_notifications(current_user=Depends(get_current_user), db=Depends(get_db)):
-    notifs = db.query(UserNotification).filter(UserNotification.user_id == current_user.id).order_by(UserNotification.created_at.desc()).limit(50).all()
-    return [{"id": n.id, "title": n.title, "content": n.content, "is_read": n.is_read, "created_at": n.created_at} for n in notifs]
+    notifs = db.query(UserNotification).filter(
+        UserNotification.user_id == current_user.id
+    ).order_by(
+        UserNotification.created_at.desc()
+    ).limit(50).all()
+
+    return [{
+        "id": n.id,
+        "title": n.title,
+        "content": n.content,
+        "is_read": n.is_read,
+        "created_at": n.created_at,
+        "notification_type": n.notification_type,
+        "target_type": n.target_type,
+        "target_id": n.target_id
+    } for n in notifs]
+
+
+@app.get("/notifications/unread-count")
+def get_unread_notification_count(
+    current_user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+    count = db.query(UserNotification).filter(
+        UserNotification.user_id == current_user.id,
+        UserNotification.is_read == 0
+    ).count()
+    return {"unread_count": count}
+
 
 @app.put("/notifications/{notif_id}/read")
 def mark_notification_read(notif_id: str, current_user=Depends(get_current_user), db=Depends(get_db)):
-    notif = db.query(UserNotification).filter(UserNotification.id == notif_id, UserNotification.user_id == current_user.id).first()
-    if not notif: raise HTTPException(404, "الإشعار غير موجود")
-    notif.is_read = 1; db.commit()
+    notif = db.query(UserNotification).filter(
+        UserNotification.id == notif_id,
+        UserNotification.user_id == current_user.id
+    ).first()
+    if not notif:
+        raise HTTPException(404, "الإشعار غير موجود")
+    notif.is_read = 1
+    db.commit()
     return {"msg": "تم تحديث الحالة"}
+
+
+@app.put("/notifications/read-all")
+def mark_all_notifications_read(
+    current_user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+    updated = db.query(UserNotification).filter(
+        UserNotification.user_id == current_user.id,
+        UserNotification.is_read == 0
+    ).update(
+        {"is_read": 1},
+        synchronize_session=False
+    )
+    db.commit()
+    return {"msg": "تم تعليم الإشعارات كمقروءة", "updated_count": updated}
 
 
 @app.post("/users/me/documents/upload")
