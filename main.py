@@ -9221,6 +9221,99 @@ def admin_set_fee(
     db.commit()
     return {"msg": "تم تحديث نسبة العمولة", "platform_fee_percentage": float(setting.value)}
 
+
+import threading as _threading
+import time as _time
+
+_TLS_DIAGNOSTIC_LOCK = _threading.Lock()
+_TLS_DIAGNOSTIC_STATE = {"last_run": 0.0}
+
+
+@app.get("/admin/diagnostics/tls")
+def admin_tls_diagnostics(
+    admin: User = Depends(require_admin)
+):
+    if not _TLS_DIAGNOSTIC_LOCK.acquire(blocking=False):
+        raise HTTPException(429, "اختبار TLS قيد التنفيذ حالياً.")
+
+    try:
+        now = _time.monotonic()
+        if now - _TLS_DIAGNOSTIC_STATE["last_run"] < 60:
+            raise HTTPException(429, "انتظر دقيقة قبل إعادة اختبار TLS.")
+
+        _TLS_DIAGNOSTIC_STATE["last_run"] = now
+
+        import ssl
+        import sys
+        import shutil
+        import subprocess
+
+        result = {
+            "python_version": sys.version.split()[0],
+            "openssl_version": ssl.OPENSSL_VERSION,
+            "tls_1_3_available": bool(ssl.HAS_TLSv1_3),
+            "openssl_binary_available": False,
+            "google_default_test": None,
+            "google_hybrid_test": None,
+        }
+
+        openssl = shutil.which("openssl")
+        if not openssl:
+            result["error"] = "OpenSSL command-line tool unavailable"
+            return result
+
+        result["openssl_binary_available"] = True
+
+        tests = {
+            "google_default_test": [],
+            "google_hybrid_test": ["-groups", "X25519MLKEM768"],
+        }
+
+        for key, extra in tests.items():
+            command = [
+                openssl, "s_client",
+                "-starttls", "smtp",
+                "-connect", "smtp.gmail.com:587",
+                "-servername", "smtp.gmail.com",
+                "-tls1_3", "-brief",
+                *extra,
+            ]
+
+            try:
+                proc = subprocess.run(
+                    command,
+                    input="",
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                    check=False,
+                )
+                output = proc.stdout + "\n" + proc.stderr
+
+                result[key] = {
+                    "connected": "CONNECTION ESTABLISHED" in output,
+                    "tls_1_3": "Protocol version: TLSv1.3" in output,
+                    "certificate_verified": "Verification: OK" in output,
+                    "negotiated_group": next(
+                        (
+                            line.split(":", 1)[1].strip()
+                            for line in output.splitlines()
+                            if "Negotiated TLS1.3 group:" in line
+                        ),
+                        None,
+                    ),
+                    "exit_code": proc.returncode,
+                }
+            except subprocess.TimeoutExpired:
+                result[key] = {"error": "Connection timed out"}
+            except Exception as exc:
+                result[key] = {"error": type(exc).__name__}
+
+        return result
+    finally:
+        _TLS_DIAGNOSTIC_LOCK.release()
+
+
 @app.get("/admin/email-settings")
 def admin_get_email_settings(
     admin: User = Depends(require_admin),
