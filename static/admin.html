@@ -2272,28 +2272,97 @@ button:disabled {
   }
 
   // ===== 5. المستخدمين =====
+
   async function loadUsers() {
     try {
-      const r = await fetch('/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
+      const r = await fetch('/admin/users', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
       if (r.status === 401) throw new Error('جلسة منتهية');
       if (!r.ok) throw new Error('فشل جلب المستخدمين');
+
       const users = await r.json();
-      document.getElementById('usersTable').innerHTML = users.map(u => `
-        <tr>
-          <td><strong>${u.name}</strong></td>
-          <td>${u.email}</td>
-          <td>${u.role}</td>
-          <td>${u.is_verified ? '✅' : '❌'}</td>
-          <td>${u.is_active ? '🟢' : '🔴'}</td>
-          <td><button class="btn-sm btn-info" onclick="viewDocs('${u.id}')"><i class="fas fa-file"></i></button></td>
-          <td>${u.role === 'trainee' ? `<button class="btn-sm btn-promote" onclick="promoteTrainee('${u.id}')">⬆️</button>` : '-'}</td>
-          <td>
-            <button class="btn-sm btn-activate" onclick="activateUser('${u.id}')" ${u.is_active ? 'disabled' : ''}>تفعيل</button>
-            <button class="btn-sm btn-deactivate" onclick="deactivateUser('${u.id}')" ${!u.is_active ? 'disabled' : ''}>تعطيل</button>
-            <button class="btn-sm btn-delete" onclick="deleteUser('${u.id}')"><i class="fas fa-trash"></i></button>
-          </td>
-        </tr>
-      `).join('');
+      if (!Array.isArray(users)) throw new Error('استجابة المستخدمين غير صالحة');
+
+      const tbody = document.getElementById('usersTable');
+
+      function makeCell(value, strong = false) {
+        const td = document.createElement('td');
+        const text = document.createElement(strong ? 'strong' : 'span');
+        text.textContent = value == null ? '—' : String(value);
+        td.appendChild(text);
+        return td;
+      }
+
+      function makeButton(className, label, handler) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = label;
+        button.addEventListener('click', handler);
+        return button;
+      }
+
+      const rows = users.map(u => {
+        const tr = document.createElement('tr');
+
+        tr.appendChild(makeCell(u.name, true));
+        tr.appendChild(makeCell(u.email));
+        tr.appendChild(makeCell(u.role));
+        tr.appendChild(makeCell(u.is_verified ? '✅' : '❌'));
+        tr.appendChild(makeCell(u.is_active ? '🟢' : '🔴'));
+
+        const docsCell = document.createElement('td');
+        docsCell.appendChild(makeButton(
+          'btn-sm btn-info',
+          '📄',
+          () => viewDocs(u.id)
+        ));
+        tr.appendChild(docsCell);
+
+        const promoteCell = document.createElement('td');
+        if (u.role === 'trainee') {
+          promoteCell.appendChild(makeButton(
+            'btn-sm btn-promote',
+            '⬆️',
+            () => promoteTrainee(u.id)
+          ));
+        } else {
+          promoteCell.textContent = '-';
+        }
+        tr.appendChild(promoteCell);
+
+        const actionsCell = document.createElement('td');
+
+        const activate = makeButton(
+          'btn-sm btn-activate',
+          'تفعيل',
+          () => activateUser(u.id)
+        );
+        activate.disabled = Boolean(u.is_active);
+        actionsCell.appendChild(activate);
+
+        const deactivate = makeButton(
+          'btn-sm btn-deactivate',
+          'تعطيل',
+          () => deactivateUser(u.id)
+        );
+        deactivate.disabled = !u.is_active;
+        actionsCell.appendChild(deactivate);
+
+        actionsCell.appendChild(makeButton(
+          'btn-sm btn-delete',
+          '🗑️',
+          () => deleteUser(u.id)
+        ));
+
+        tr.appendChild(actionsCell);
+        return tr;
+      });
+
+      tbody.replaceChildren(...rows);
+
     } catch(e) {
       console.error(e);
       if (e.message.includes('جلسة منتهية')) {
@@ -2487,24 +2556,102 @@ button:disabled {
     } catch(e) {}
   }
 
+
   // ===== 8. الشكاوى =====
   async function loadComplaints() {
     try {
-      const r = await fetch('/admin/complaints', { headers: { 'Authorization': 'Bearer ' + token } });
+      const r = await fetch('/admin/complaints', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+
       if (!r.ok) return;
+
       const data = await r.json();
-      document.getElementById('complaintsTable').innerHTML = data.map(c =>
-        `<tr><td><strong>${c.subject}</strong></td><td>${c.message}</td><td><span class="badge badge-${c.status}">${c.status}</span></td><td>${c.status === 'pending' ? `<button class="btn-sm btn-resolve" onclick="resolveComp('${c.id}','resolved')"><i class="fas fa-check"></i> حل</button><button class="btn-sm btn-reject" onclick="resolveComp('${c.id}','rejected')"><i class="fas fa-times"></i> رفض</button>` : '-'}</td></tr>`
-      ).join('');
-    } catch(e) {}
+      if (!Array.isArray(data)) throw new Error('استجابة الشكاوى غير صالحة');
+
+      const tbody = document.getElementById('complaintsTable');
+
+      const rows = data.map(c => {
+        const tr = document.createElement('tr');
+
+        const subjectCell = document.createElement('td');
+        const subject = document.createElement('strong');
+        subject.textContent = c.subject == null ? '—' : String(c.subject);
+        subjectCell.appendChild(subject);
+        tr.appendChild(subjectCell);
+
+        const messageCell = document.createElement('td');
+        messageCell.textContent = c.message == null ? '—' : String(c.message);
+        tr.appendChild(messageCell);
+
+        const statusCell = document.createElement('td');
+        const status = document.createElement('span');
+        const statusClasses = {
+          pending: 'pending',
+          resolved: 'resolved',
+          rejected: 'rejected'
+        };
+        const safeStatus = statusClasses[c.status] || 'unknown';
+        status.className = 'badge badge-' + safeStatus;
+        status.textContent = c.status == null ? '—' : String(c.status);
+        statusCell.appendChild(status);
+        tr.appendChild(statusCell);
+
+        const actionsCell = document.createElement('td');
+
+        if (c.status === 'pending') {
+          const resolve = document.createElement('button');
+          resolve.type = 'button';
+          resolve.className = 'btn-sm btn-resolve';
+          resolve.textContent = '✓ حل';
+          resolve.addEventListener('click', () => resolveComp(c.id, 'resolved'));
+          actionsCell.appendChild(resolve);
+
+          const reject = document.createElement('button');
+          reject.type = 'button';
+          reject.className = 'btn-sm btn-reject';
+          reject.textContent = '✕ رفض';
+          reject.addEventListener('click', () => resolveComp(c.id, 'rejected'));
+          actionsCell.appendChild(reject);
+        } else {
+          actionsCell.textContent = '-';
+        }
+
+        tr.appendChild(actionsCell);
+        return tr;
+      });
+
+      tbody.replaceChildren(...rows);
+
+    } catch(e) {
+      console.error('فشل تحميل الشكاوى:', e);
+    }
   }
 
   async function resolveComp(id, status) {
+    if (!['resolved', 'rejected'].includes(status)) {
+      throw new Error('حالة الشكوى غير مسموحة');
+    }
+
     try {
-      await fetch('/admin/complaints/' + id + '?status=' + status, { method: 'PUT', headers: { 'Authorization': 'Bearer ' + token } });
-      loadComplaints();
-    } catch(e) {}
+      const query = new URLSearchParams({ status });
+      const r = await fetch(
+        '/admin/complaints/' + encodeURIComponent(String(id)) + '?' + query,
+        {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }
+      );
+
+      if (!r.ok) throw new Error('تعذر تحديث حالة الشكوى');
+
+      await loadComplaints();
+    } catch(e) {
+      console.error(e);
+      alert(e.message || 'حدث خطأ أثناء تحديث الشكوى');
+    }
   }
+
 
   // ===== 9. الإشعارات =====
   async function sendBroadcast() {
