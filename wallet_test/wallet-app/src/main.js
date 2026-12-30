@@ -853,7 +853,10 @@ function clearBscPrivateKeyView() {
 }
 
 $("openBscKeyDialog").addEventListener("click", () => {
-  if (!activeWallet || !selectedWalletId) return;
+  if (!activeWallet || !selectedWalletId) {
+    message("افتح المحفظة أولاً، ثم حاول عرض المفتاح.");
+    return;
+  }
   clearBscPrivateKeyView();
   $("bscPrivateKeyDialog").showModal();
 });
