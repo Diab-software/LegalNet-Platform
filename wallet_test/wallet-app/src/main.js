@@ -9,6 +9,11 @@ const {
 const { createIndexedDBVaultStore } =
   require("../../core/indexeddb-vault-store");
 
+const { decryptVault } =
+  require("../../core/vault-crypto");
+
+const { HDNodeWallet, getAddress } = require("ethers");
+
 const { readAllBalances } =
   require("../../core/balance-reader");
 
@@ -827,6 +832,144 @@ $("lockWallet").addEventListener("click", () => {
   setStatus("المحفظة مقفلة");
   showPanel("welcome");
   message("تم قفل واجهة المحفظة.");
+});
+
+
+function clearBscPrivateKeyView() {
+  const field = $("bscPrivateKeyValue");
+  if (field) {
+    field.value = "";
+    field.type = "password";
+  }
+  if ($("bscPrivateKeyPassword")) {
+    $("bscPrivateKeyPassword").value = "";
+  }
+  if ($("bscPrivateKeyMessage")) {
+    $("bscPrivateKeyMessage").textContent = "";
+  }
+  if ($("toggleBscPrivateKey")) {
+    $("toggleBscPrivateKey").textContent = "إظهار";
+  }
+}
+
+$("openBscKeyDialog").addEventListener("click", () => {
+  if (!activeWallet || !selectedWalletId) return;
+  clearBscPrivateKeyView();
+  $("bscPrivateKeyDialog").showModal();
+});
+
+$("closeBscKeyDialog").addEventListener("click", () => {
+  $("bscPrivateKeyDialog").close();
+});
+
+$("bscPrivateKeyDialog").addEventListener("close", clearBscPrivateKeyView);
+
+$("toggleBscPrivateKey").addEventListener("click", () => {
+  const field = $("bscPrivateKeyValue");
+  if (!field.value) return;
+  field.type = field.type === "password" ? "text" : "password";
+  $("toggleBscPrivateKey").textContent =
+    field.type === "text" ? "إخفاء" : "إظهار";
+});
+
+$("revealBscPrivateKey").addEventListener("click", async () => {
+  const button = $("revealBscPrivateKey");
+  const passwordInput = $("bscPrivateKeyPassword");
+  const status = $("bscPrivateKeyMessage");
+  const password = passwordInput.value;
+
+  clearBscPrivateKeyView();
+  status.textContent = "";
+
+  if (!activeWallet || !selectedWalletId) {
+    status.textContent = "افتح المحفظة أولاً.";
+    return;
+  }
+
+  if (!password) {
+    status.textContent = "أدخل كلمة مرور المحفظة.";
+    return;
+  }
+
+  button.disabled = true;
+  let payload = null;
+  let derivedWallet = null;
+  let privateKey = null;
+
+  try {
+    const walletId = selectedWalletId;
+    const accountIndex = selectedAccountIndex;
+    const expectedAddress =
+      activeWallet.accounts[accountIndex]?.BSC?.address;
+
+    if (!expectedAddress) {
+      throw new Error("الحساب المحدد غير صالح.");
+    }
+
+    const vault = walletId === "legacy-default"
+      ? await store.load()
+      : await store.loadById(walletId);
+
+    if (!vault) {
+      throw new Error("تعذر العثور على الخزنة.");
+    }
+
+    payload = await decryptVault(vault, password);
+
+    if (
+      !payload ||
+      payload.format !== "LEGALNET-WALLET" ||
+      payload.version !== 1 ||
+      typeof payload.recoveryPhrase !== "string" ||
+      !Number.isSafeInteger(payload.accountCount) ||
+      accountIndex < 0 ||
+      accountIndex >= payload.accountCount
+    ) {
+      throw new Error("بيانات المحفظة غير صالحة.");
+    }
+
+    const path = `m/44'/60'/0'/0/${accountIndex}`;
+    derivedWallet = HDNodeWallet.fromPhrase(
+      payload.recoveryPhrase,
+      "",
+      path
+    );
+
+    if (
+      getAddress(derivedWallet.address) !== getAddress(expectedAddress)
+    ) {
+      throw new Error("العنوان المشتق لا يطابق الحساب المحدد.");
+    }
+
+    privateKey = derivedWallet.privateKey;
+
+    if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
+      throw new Error("تعذر التحقق من المفتاح المشتق.");
+    }
+
+    $("bscPrivateKeyValue").value = privateKey;
+    $("bscPrivateKeyValue").type = "text";
+    $("toggleBscPrivateKey").textContent = "إخفاء";
+    status.textContent =
+      "تم التحقق من العنوان. المفتاح ظاهر على هذا الجهاز فقط.";
+
+  } catch (error) {
+    status.textContent =
+      error?.message === "الحساب المحدد غير صالح." ||
+      error?.message === "العنوان المشتق لا يطابق الحساب المحدد." ||
+      error?.message === "تعذر التحقق من المفتاح المشتق."
+        ? error.message
+        : "فشل التحقق. تأكد من كلمة المرور والمحفظة المختارة.";
+  } finally {
+    if (payload && typeof payload === "object") {
+      payload.recoveryPhrase = "";
+    }
+    payload = null;
+    derivedWallet = null;
+    privateKey = null;
+    passwordInput.value = "";
+    button.disabled = false;
+  }
 });
 
 $("openExtendWallet").addEventListener("click", () => {

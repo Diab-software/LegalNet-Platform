@@ -120,6 +120,42 @@
           hidden>
       </div>
 
+
+      <button id="openBscKeyDialog" type="button" class="secondary-button">
+        عرض المفتاح الخاص لحساب BSC
+      </button>
+
+      <dialog id="bscPrivateKeyDialog" class="wallet-dialog">
+        <div class="dialog-heading">
+          <h3>المفتاح الخاص — BSC</h3>
+          <button id="closeBscKeyDialog" type="button"
+            class="dialog-close" aria-label="إغلاق">×</button>
+        </div>
+
+        <p class="key-warning">
+          تحذير: المفتاح يمنح تحكماً كاملاً بالأموال. لا تشاركه مع أي شخص
+          ولا ترسله عبر المحادثات أو المواقع. استخدمه للاختبار فقط.
+        </p>
+
+        <label for="bscPrivateKeyPassword">أعد إدخال كلمة مرور المحفظة</label>
+        <input id="bscPrivateKeyPassword" type="password"
+          autocomplete="new-password" placeholder="كلمة مرور المحفظة">
+
+        <button id="revealBscPrivateKey" type="button" class="primary full">
+          التحقق وعرض المفتاح
+        </button>
+
+        <label for="bscPrivateKeyValue">المفتاح الخاص للحساب المحدد</label>
+        <input id="bscPrivateKeyValue" type="password" readonly
+          autocomplete="off" spellcheck="false" placeholder="لم يتم عرض المفتاح">
+
+        <button id="toggleBscPrivateKey" type="button" class="secondary-button">
+          إظهار
+        </button>
+
+        <p id="bscPrivateKeyMessage" role="status" aria-live="polite"></p>
+      </dialog>
+
       <dialog id="extendWalletDialog" class="wallet-dialog">
         <div class="dialog-heading">
           <h3>إضافة حسابات للمحفظة</h3>

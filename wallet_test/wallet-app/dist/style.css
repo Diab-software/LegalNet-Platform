@@ -459,3 +459,20 @@ footer {
   opacity: .55;
   cursor: not-allowed;
 }
+
+
+/* Local BSC private-key reveal dialog */
+.key-warning {
+  color: #d97706;
+  line-height: 1.8;
+  font-size: 13px;
+}
+#bscPrivateKeyValue {
+  direction: ltr;
+  text-align: left;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+#bscPrivateKeyMessage {
+  overflow-wrap: anywhere;
+}
